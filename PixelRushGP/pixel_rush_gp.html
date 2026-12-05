@@ -1,0 +1,2589 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>PIXEL RUSH GP</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: #070316;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    touch-action: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  #wrap {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #140a33 0%, #060212 100%);
+  }
+  canvas#game {
+    display: block;
+    max-width: 100vw;
+    max-height: 100vh;
+    aspect-ratio: 16 / 9;
+    width: auto;
+    height: auto;
+    box-shadow: 0 0 36px rgba(40, 236, 208, 0.22), 0 0 80px rgba(240, 46, 150, 0.16);
+    border-radius: 0;
+    background: #0a0818;
+    cursor: pointer;
+    touch-action: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  @media (min-aspect-ratio: 16/9) {
+    canvas#game { height: 100vh; width: calc(100vh * 16 / 9); }
+  }
+  @media (max-aspect-ratio: 16/9) {
+    canvas#game { width: 100vw; height: calc(100vw * 9 / 16); }
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="640" height="360"></canvas>
+</div>
+<script>
+window.onload = function() {
+"use strict";
+
+const GAME_DATA = {"PAL": {"blanco": [[236, 238, 242], [255, 255, 255], [170, 178, 195]], "rojo": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "verde_osc": [[24, 78, 48], [58, 128, 80], [14, 46, 28]], "negro": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "plata": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "azul_mar": [[24, 44, 108], [64, 96, 178], [14, 24, 66]], "vino": [[116, 24, 44], [168, 58, 78], [68, 12, 26]], "arena": [[208, 188, 148], [238, 222, 186], [148, 128, 94]], "gris_osc": [[74, 78, 88], [122, 128, 142], [40, 44, 52]], "dorado": [[212, 186, 124], [244, 224, 168], [154, 130, 78]], "azul_claro": [[102, 158, 222], [162, 206, 252], [58, 104, 162]], "verde_bosque": [[28, 92, 54], [66, 142, 90], [16, 54, 32]], "amarillo": [[238, 196, 34], [255, 236, 118], [172, 132, 16]], "azul_osc": [[26, 48, 124], [68, 102, 192], [14, 26, 76]], "azul_elec": [[32, 108, 234], [98, 170, 255], [18, 64, 156]], "esmeralda": [[26, 138, 86], [74, 194, 132], [14, 86, 52]], "champan": [[216, 198, 164], [244, 232, 202], [156, 138, 108]], "verde": [[44, 156, 72], [98, 208, 118], [24, 98, 42]], "azul": [[42, 92, 212], [104, 154, 248], [22, 52, 140]]}, "COLORES_AGENCIA": [["ORIGINAL", null], ["BLANCO PERLA", "blanco"], ["ROJO TORNADO", "rojo"], ["NEGRO ONIX", "negro"], ["PLATA METALICO", "plata"], ["GRIS GRAFITO", "gris_osc"], ["AZUL MARINO", "azul_mar"], ["AZUL ELECTRICO", "azul_elec"], ["VERDE BOSQUE", "verde_bosque"], ["VINO GUINDA", "vino"], ["ARENA CHAMPAN", "champan"], ["AMARILLO RALLY", "amarillo"]], "MARCAS_ORDEN": ["DODGE", "CHRYSLER", "CHEVROLET", "HONDA", "FORD", "MAZDA", "NISSAN", "MITSUBISHI", "VOLKSWAGEN"], "MODELOS_JUGADOR": [{"marca": "DODGE", "nombre": "DODGE STRATUS", "gen": "1995-2000", "color_txt": "BLANCO", "colores": [[236, 238, 242], [255, 255, 255], [170, 178, 195]], "silueta": "cloud_sedan", "frente": "dodge_cross", "trasera": "stratus_tri", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.09, "armor_mult": 1.24, "stats": [8, 8, 7, 8]}, {"marca": "DODGE", "nombre": "DODGE NEON", "gen": "1995-1999", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "compacto", "frente": "neon_oval", "trasera": "neon_round", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.15, "stats": [8, 9, 9, 6]}, {"marca": "DODGE", "nombre": "DODGE INTREPID", "gen": "1993-1997", "color_txt": "VERDE OSCURO", "colores": [[24, 78, 48], [58, 128, 80], [14, 46, 28]], "silueta": "cab_fwd", "frente": "dodge_slit", "trasera": "lightbar", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 7, 8, 9]}, {"marca": "DODGE", "nombre": "DODGE AVENGER", "gen": "1995-2000", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "coupe", "frente": "dodge_cross", "trasera": "lightbar", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.15, "armor_mult": 1.24, "stats": [9, 8, 9, 8]}, {"marca": "DODGE", "nombre": "DODGE SPIRIT", "gen": "1989-1995", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "boxy_3box", "frente": "boxy_80s", "trasera": "wide_90s", "rin": "hubcap", "aleron": false, "moldura": true, "vel_mult": 1.0350000000000001, "giro_mult": 1.116, "nitro_mult": 1.09, "armor_mult": 1.285, "stats": [7, 8, 7, 9]}, {"marca": "CHRYSLER", "nombre": "CHRYSLER CIRRUS", "gen": "1995-2000", "color_txt": "AZUL MARINO", "colores": [[24, 44, 108], [64, 96, 178], [14, 24, 66]], "silueta": "cloud_sedan", "frente": "chrysler_wing", "trasera": "cirrus_bar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 8, 8, 8]}, {"marca": "CHRYSLER", "nombre": "CHRYSLER SEBRING", "gen": "1995-2000", "color_txt": "VINO GUINDA", "colores": [[116, 24, 44], [168, 58, 78], [68, 12, 26]], "silueta": "coupe", "frente": "chrysler_wing", "trasera": "lightbar", "rin": "alloy5", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [9, 8, 8, 8]}, {"marca": "CHRYSLER", "nombre": "CHRYSLER CONCORDE", "gen": "1993-1997", "color_txt": "ARENA BEIGE", "colores": [[208, 188, 148], [238, 222, 186], [148, 128, 94]], "silueta": "cab_fwd", "frente": "chrysler_wing", "trasera": "lightbar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [8, 7, 8, 9]}, {"marca": "CHRYSLER", "nombre": "CHRYSLER 300M", "gen": "1999-2004", "color_txt": "GRIS OSCURO", "colores": [[74, 78, 88], [122, 128, 142], [40, 44, 52]], "silueta": "lujo", "frente": "chrysler_300m", "trasera": "jewel_bar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.08, "giro_mult": 1.116, "nitro_mult": 1.15, "armor_mult": 1.285, "stats": [10, 8, 9, 9]}, {"marca": "CHRYSLER", "nombre": "CHRYSLER LHS", "gen": "1994-1997", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "lujo", "frente": "chrysler_wing", "trasera": "lightbar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.33, "stats": [9, 7, 8, 10]}, {"marca": "CHEVROLET", "nombre": "CHEVY CAVALIER", "gen": "1995-2005", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "compacto", "frente": "chevy_bar", "trasera": "cavalier_tail", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [8, 9, 8, 7]}, {"marca": "CHEVROLET", "nombre": "CHEVY MALIBU", "gen": "1997-2003", "color_txt": "ARENA DORADO", "colores": [[212, 186, 124], [244, 224, 168], [154, 130, 78]], "silueta": "sedan", "frente": "chevy_bar", "trasera": "wide_90s", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 8, 8, 8]}, {"marca": "CHEVROLET", "nombre": "CHEVY LUMINA", "gen": "1995-2001", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "cab_fwd", "frente": "chevy_bar", "trasera": "wide_90s", "rin": "hubcap", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 7, 8, 9]}, {"marca": "CHEVROLET", "nombre": "CHEVY CORSICA", "gen": "1987-1996", "color_txt": "AZUL CLARO", "colores": [[102, 158, 222], [162, 206, 252], [58, 104, 162]], "silueta": "boxy_3box", "frente": "boxy_80s", "trasera": "wide_90s", "rin": "hubcap", "aleron": false, "moldura": true, "vel_mult": 1.0350000000000001, "giro_mult": 1.116, "nitro_mult": 1.09, "armor_mult": 1.24, "stats": [7, 8, 7, 8]}, {"marca": "CHEVROLET", "nombre": "CHEVY IMPALA", "gen": "2000-2005", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "lujo", "frente": "chevy_bar", "trasera": "quad_round", "rin": "alloy5", "aleron": true, "moldura": false, "vel_mult": 1.08, "giro_mult": 1.084, "nitro_mult": 1.15, "armor_mult": 1.33, "stats": [10, 7, 9, 10]}, {"marca": "HONDA", "nombre": "HONDA CIVIC", "gen": "1996-2000", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "compacto", "frente": "honda_ek", "trasera": "civic_ek", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.18, "nitro_mult": 1.15, "armor_mult": 1.15, "stats": [8, 10, 9, 6]}, {"marca": "HONDA", "nombre": "HONDA ACCORD", "gen": "1994-1997", "color_txt": "VERDE BOSQUE", "colores": [[28, 92, 54], [66, 142, 90], [16, 54, 32]], "silueta": "sedan", "frente": "honda_bar", "trasera": "accord_cd5", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 9, 8, 8]}, {"marca": "HONDA", "nombre": "HONDA PRELUDE", "gen": "1997-2001", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "coupe", "frente": "prelude_5g", "trasera": "wing_coupe", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.195, "stats": [9, 9, 9, 7]}, {"marca": "HONDA", "nombre": "HONDA INTEGRA", "gen": "1994-2001", "color_txt": "AMARILLO", "colores": [[238, 196, 34], [255, 236, 118], [172, 132, 16]], "silueta": "coupe", "frente": "quad_round", "trasera": "wing_coupe", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.08, "giro_mult": 1.18, "nitro_mult": 1.18, "armor_mult": 1.15, "stats": [10, 10, 10, 6]}, {"marca": "HONDA", "nombre": "HONDA LEGEND", "gen": "1991-1995", "color_txt": "AZUL OSCURO", "colores": [[26, 48, 124], [68, 102, 192], [14, 26, 76]], "silueta": "lujo", "frente": "honda_bar", "trasera": "wide_90s", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 8, 8, 9]}, {"marca": "FORD", "nombre": "FORD CONTOUR", "gen": "1995-2000", "color_txt": "VINO GUINDA", "colores": [[116, 24, 44], [168, 58, 78], [68, 12, 26]], "silueta": "cloud_sedan", "frente": "ford_oval", "trasera": "stratus_tri", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 8, 8, 8]}, {"marca": "FORD", "nombre": "FORD FOCUS", "gen": "1998-2004", "color_txt": "AZUL ELECTRICO", "colores": [[32, 108, 234], [98, 170, 255], [18, 64, 156]], "silueta": "hatch", "frente": "ford_focus", "trasera": "hatch_tall", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.18, "nitro_mult": 1.15, "armor_mult": 1.195, "stats": [8, 10, 9, 7]}, {"marca": "FORD", "nombre": "FORD TAURUS", "gen": "1996-1999", "color_txt": "VERDE OSCURO", "colores": [[24, 78, 48], [58, 128, 80], [14, 46, 28]], "silueta": "taurus_oval", "frente": "taurus_oval", "trasera": "taurus_bar", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 7, 8, 9]}, {"marca": "FORD", "nombre": "FORD ESCORT", "gen": "1997-2002", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "compacto", "frente": "ford_oval", "trasera": "split_sedan", "rin": "hubcap", "aleron": false, "moldura": false, "vel_mult": 1.0350000000000001, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [7, 9, 8, 7]}, {"marca": "FORD", "nombre": "FORD CROWN VIC", "gen": "1992-1997", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "boxy_lujo", "frente": "ford_crown", "trasera": "wide_90s", "rin": "hubcap", "aleron": false, "moldura": true, "vel_mult": 1.065, "giro_mult": 1.052, "nitro_mult": 1.12, "armor_mult": 1.33, "stats": [9, 6, 8, 10]}, {"marca": "MAZDA", "nombre": "MAZDA PROTEGE", "gen": "1995-1998", "color_txt": "ESMERALDA", "colores": [[26, 138, 86], [74, 194, 132], [14, 86, 52]], "silueta": "compacto", "frente": "mazda_v", "trasera": "wide_90s", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [8, 9, 8, 7]}, {"marca": "MAZDA", "nombre": "MAZDA 626", "gen": "1998-2002", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "sedan", "frente": "mazda_v", "trasera": "wide_90s", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 8, 8, 8]}, {"marca": "MAZDA", "nombre": "MAZDA MILLENIA", "gen": "1995-2002", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "lujo", "frente": "mazda_v", "trasera": "split_sedan", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 8, 8, 9]}, {"marca": "MAZDA", "nombre": "MAZDA MX-6", "gen": "1993-1997", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "coupe", "frente": "mazda_v", "trasera": "wing_coupe", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.195, "stats": [9, 9, 9, 7]}, {"marca": "MAZDA", "nombre": "MAZDA 929", "gen": "1992-1995", "color_txt": "CHAMPAN", "colores": [[216, 198, 164], [244, 232, 202], [156, 138, 108]], "silueta": "lujo", "frente": "mazda_v", "trasera": "lightbar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.084, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 7, 8, 9]}, {"marca": "NISSAN", "nombre": "NISSAN SENTRA B14", "gen": "1995-1999", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "compacto", "frente": "nissan_slit", "trasera": "wide_90s", "rin": "alloy5", "aleron": true, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [8, 9, 8, 7]}, {"marca": "NISSAN", "nombre": "NISSAN ALTIMA", "gen": "1993-1997", "color_txt": "AZUL MARINO", "colores": [[24, 44, 108], [64, 96, 178], [14, 24, 66]], "silueta": "cloud_sedan", "frente": "nissan_slit", "trasera": "split_sedan", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 8, 8, 8]}, {"marca": "NISSAN", "nombre": "NISSAN MAXIMA", "gen": "1995-1999", "color_txt": "GRIS OSCURO", "colores": [[74, 78, 88], [122, 128, 142], [40, 44, 52]], "silueta": "lujo", "frente": "nissan_slit", "trasera": "maxima_90s", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.15, "armor_mult": 1.24, "stats": [9, 8, 9, 8]}, {"marca": "NISSAN", "nombre": "NISSAN TSURU B13", "gen": "1992-2017", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "boxy_3box", "frente": "boxy_80s", "trasera": "tsuru_b13", "rin": "hubcap", "aleron": false, "moldura": true, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.24, "stats": [8, 9, 9, 8]}, {"marca": "NISSAN", "nombre": "NISSAN LUCINO", "gen": "1996-2000", "color_txt": "VERDE", "colores": [[44, 156, 72], [98, 208, 118], [24, 98, 42]], "silueta": "coupe", "frente": "nissan_slit", "trasera": "wing_coupe", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.195, "stats": [9, 9, 9, 7]}, {"marca": "MITSUBISHI", "nombre": "MITSUBISHI GALANT", "gen": "1994-1998", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "sedan", "frente": "mitsu_smile", "trasera": "split_sedan", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [9, 8, 8, 8]}, {"marca": "MITSUBISHI", "nombre": "MITSUBISHI LANCER", "gen": "1995-2000", "color_txt": "AMARILLO", "colores": [[238, 196, 34], [255, 236, 118], [172, 132, 16]], "silueta": "compacto", "frente": "mitsu_evo", "trasera": "wing_coupe", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.18, "nitro_mult": 1.15, "armor_mult": 1.195, "stats": [9, 10, 9, 7]}, {"marca": "MITSUBISHI", "nombre": "MITSUBISHI ECLIPSE", "gen": "1995-1999", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "coupe", "frente": "mitsu_smile", "trasera": "eclipse_2g", "rin": "sport", "aleron": true, "moldura": false, "vel_mult": 1.08, "giro_mult": 1.1480000000000001, "nitro_mult": 1.18, "armor_mult": 1.195, "stats": [10, 9, 10, 7]}, {"marca": "MITSUBISHI", "nombre": "MITSUBISHI MIRAGE", "gen": "1997-2002", "color_txt": "AZUL", "colores": [[42, 92, 212], [104, 154, 248], [22, 52, 140]], "silueta": "hatch", "frente": "mitsu_smile", "trasera": "hatch_tall", "rin": "alloy5", "aleron": false, "moldura": false, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [8, 9, 8, 7]}, {"marca": "MITSUBISHI", "nombre": "MITSUBISHI DIAMANTE", "gen": "1997-2004", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "lujo", "frente": "mitsu_smile", "trasera": "lightbar", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [9, 8, 8, 9]}, {"marca": "VOLKSWAGEN", "nombre": "VW JETTA A3", "gen": "1993-1999", "color_txt": "ROJO", "colores": [[204, 34, 44], [246, 94, 90], [126, 16, 28]], "silueta": "boxy_3box", "frente": "vw_a3", "trasera": "vw_a3_tail", "rin": "alloy5", "aleron": false, "moldura": true, "vel_mult": 1.05, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.24, "stats": [8, 9, 8, 8]}, {"marca": "VOLKSWAGEN", "nombre": "VW JETTA A4", "gen": "1999-2005", "color_txt": "AZUL MARINO", "colores": [[24, 44, 108], [64, 96, 178], [14, 24, 66]], "silueta": "sedan", "frente": "vw_a4", "trasera": "vw_a4_tail", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.1480000000000001, "nitro_mult": 1.15, "armor_mult": 1.285, "stats": [9, 9, 9, 9]}, {"marca": "VOLKSWAGEN", "nombre": "VW PASSAT B4", "gen": "1994-1997", "color_txt": "GRIS PLATA", "colores": [[182, 188, 198], [226, 232, 240], [116, 122, 136]], "silueta": "sedan", "frente": "vw_b4_nose", "trasera": "wide_90s", "rin": "alloy5", "aleron": false, "moldura": true, "vel_mult": 1.05, "giro_mult": 1.116, "nitro_mult": 1.12, "armor_mult": 1.285, "stats": [8, 8, 8, 9]}, {"marca": "VOLKSWAGEN", "nombre": "VW PASSAT B5", "gen": "1998-2005", "color_txt": "NEGRO", "colores": [[36, 38, 46], [82, 86, 102], [16, 16, 22]], "silueta": "lujo", "frente": "vw_a4", "trasera": "vw_b5_tail", "rin": "multispoke", "aleron": false, "moldura": false, "vel_mult": 1.065, "giro_mult": 1.116, "nitro_mult": 1.15, "armor_mult": 1.285, "stats": [9, 8, 9, 9]}, {"marca": "VOLKSWAGEN", "nombre": "VW POINTER SEDAN", "gen": "1998-2005", "color_txt": "BLANCO", "colores": [[236, 238, 242], [255, 255, 255], [170, 178, 195]], "silueta": "compacto", "frente": "vw_a3", "trasera": "vw_a3_tail", "rin": "hubcap", "aleron": false, "moldura": true, "vel_mult": 1.0350000000000001, "giro_mult": 1.1480000000000001, "nitro_mult": 1.12, "armor_mult": 1.195, "stats": [7, 9, 8, 7]}], "ORDEN": ["valle", "costa", "bosque", "desierto", "canion", "nieve", "neon", "lluvia", "volcan", "circuito", "tokio", "alpes", "sahara", "selva", "glaciar", "campo", "puerto", "luna", "sakura", "atardecer"], "MAPAS": {"valle": {"nombre": "VALLE FLORIDO", "semilla": 11, "laps_km": "3.4", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [140, 0, 12], [120, 2, 0], [100, 0, -12], [160, -3, 8], [120, 0, 0], [180, 4, 0], [100, 0, 20], [140, 0, -20], [160, -2, 0], [120, 3, 10], [100, 0, -10], [200, 4, 0], [90, 0, 0], [160, -4, 16], [120, 0, -16], [180, 3, 0], [100, 0, 12], [140, 5, 0], [120, 0, -12], [160, -2, 0], [140, 3, 0], [150, 0, 0]], "atajos": [6, 14, 18], "cielo": [[28, 92, 224], [44, 122, 245], [72, 154, 252], [126, 196, 255]], "nubes": [[255, 255, 255], [185, 210, 245]], "sol": [510, 46, 22, [255, 250, 210], [255, 225, 130]], "niebla": [108, 174, 246], "reflejo_asfalto": 0.22, "mont": {"cols": [[106, 36, 198], [62, 20, 132], [150, 82, 240]], "h": 88, "plano": false, "nieve": false}, "copas": [[76, 146, 44], [42, 104, 48], [26, 78, 54]], "pared": [11, 60, 54], "suelo": [[40, 36, 92], [[[214, 52, 84], 5], [[84, 104, 232], 4], [[150, 74, 196], 3], [[64, 176, 176], 1.5], [[96, 150, 60], 1.5]]], "camino": [[188, 194, 216], [[[172, 180, 208], 4], [[206, 210, 228], 3], [[150, 156, 194], 1.5], [[224, 226, 238], 1]]], "borde": [[100, 46, 190], [150, 104, 232]], "tierra": [[150, 104, 66], [[[120, 80, 50], 3], [[176, 128, 84], 3], [[100, 66, 40], 1]]], "polvo": [[110, 170, 70], [214, 52, 84]], "deco": [["arbol", 0.13, 1.9, 5.0, 0.62, "solid", 0.3], ["arbusto", 0.08, 1.25, 2.9, 0.4, "deco", 0], ["flor_r", 0.07, 1.12, 2.3, 0.2, "deco", 0], ["flor_p", 0.06, 1.12, 2.3, 0.2, "deco", 0], ["flor_b", 0.06, 1.12, 2.3, 0.2, "deco", 0], ["pilar", 0.012, 2.2, 4.2, 0.16, "solid", 0.8]]}, "costa": {"nombre": "COSTA TROPICAL", "semilla": 55, "laps_km": "3.6", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [150, 3, 6], [110, -2, -6], [160, 4, 0], [120, 0, 12], [140, -4, -12], [180, 3, 0], [100, 0, 0], [150, -5, 8], [120, 2, -8], [180, 4, 0], [140, -3, 0], [160, 5, 10], [110, 0, -10], [140, -2, 0], [160, 3, 0], [140, 0, 0]], "atajos": [4, 9, 13], "cielo": [[48, 128, 224], [82, 176, 238], [246, 176, 120], [255, 218, 146]], "nubes": [[255, 240, 220], [235, 165, 145]], "sol": [160, 74, 30, [255, 246, 165], [255, 154, 72]], "niebla": [230, 196, 162], "reflejo_asfalto": 0.35, "mont": {"cols": [[32, 138, 186], [22, 98, 148], [74, 184, 216]], "h": 52, "plano": false, "nieve": false}, "copas": [[44, 152, 82], [32, 118, 66], [22, 88, 56]], "pared": [22, 82, 72], "suelo": [[236, 206, 144], [[[220, 188, 126], 4], [[248, 224, 170], 4], [[40, 164, 204], 1.2]]], "camino": [[120, 126, 146], [[[104, 110, 130], 4], [[140, 146, 168], 3], [[92, 98, 118], 2]]], "borde": [[40, 210, 210], [255, 245, 220]], "tierra": [[210, 174, 112], [[[186, 150, 92], 3], [[232, 198, 138], 3]]], "polvo": [[246, 224, 170], [220, 188, 126]], "deco": [["palmera", 0.14, 1.5, 4.4, 0.56, "solid", 0.28], ["sombrilla", 0.05, 1.35, 3.0, 0.34, "solid", 0.5], ["arbusto", 0.06, 1.25, 2.8, 0.34, "deco", 0]]}, "bosque": {"nombre": "BOSQUE OTONAL", "semilla": 73, "laps_km": "3.8", "nocturno": false, "clima": "hojas", "tramos": [[100, 0, 0], [140, -4, 14], [110, 3, -14], [160, -5, 0], [120, 2, 10], [150, 4, -10], [170, -4, 0], [100, 0, 16], [130, 5, -16], [160, -3, 0], [140, 4, 12], [120, -4, -12], [180, 5, 0], [120, -3, 0], [160, 4, 0], [140, 0, 0]], "atajos": [3, 8, 12], "cielo": [[74, 62, 108], [136, 94, 112], [212, 138, 92], [242, 184, 124]], "nubes": [[248, 206, 160], [176, 118, 96]], "sol": [480, 72, 24, [255, 224, 150], [240, 138, 70]], "niebla": [216, 162, 116], "reflejo_asfalto": 0.25, "mont": {"cols": [[134, 72, 48], [88, 44, 36], [184, 108, 62]], "h": 84, "plano": false, "nieve": false}, "copas": [[196, 86, 36], [146, 56, 28], [102, 38, 24]], "pared": [88, 38, 24], "suelo": [[128, 74, 38], [[[176, 96, 36], 4], [[220, 156, 48], 3], [[96, 54, 28], 3]]], "camino": [[108, 102, 116], [[[92, 86, 100], 4], [[124, 118, 132], 3], [[78, 74, 88], 2]]], "borde": [[230, 126, 36], [248, 222, 160]], "tierra": [[114, 72, 42], [[[92, 56, 32], 3], [[140, 92, 54], 3]]], "polvo": [[210, 120, 40], [170, 70, 30]], "deco": [["arbol_o", 0.15, 1.7, 4.8, 0.62, "solid", 0.3], ["arbol_o2", 0.1, 1.5, 4.2, 0.54, "solid", 0.3], ["arbusto", 0.07, 1.25, 2.8, 0.38, "deco", 0]]}, "desierto": {"nombre": "DESIERTO SOLAR", "semilla": 23, "laps_km": "3.9", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [120, 3, 0], [100, -3, 0], [140, 5, 10], [100, 0, -10], [160, -4, 0], [120, 0, 24], [140, 4, 0], [100, 0, -24], [180, -5, 16], [100, 0, -16], [160, 5, 0], [120, -3, 0], [140, 0, 20], [120, 6, -20], [100, 0, 0], [180, -4, 12], [120, 3, -12], [160, 5, 0], [100, 0, 30], [140, -5, 0], [120, 0, -30], [200, 4, 0], [110, 0, 0], [150, -3, 0], [140, 4, 0], [150, 0, 0]], "atajos": [5, 11, 18, 22], "cielo": [[62, 34, 124], [150, 50, 140], [228, 84, 110], [250, 140, 70], [255, 208, 115]], "nubes": [[255, 190, 130], [180, 80, 110]], "sol": [472, 80, 34, [255, 232, 130], [255, 170, 70]], "niebla": [245, 168, 96], "reflejo_asfalto": 0.28, "mont": {"cols": [[196, 88, 62], [120, 44, 56], [240, 142, 92]], "h": 80, "plano": true, "nieve": false}, "copas": [[176, 98, 56], [146, 74, 50], [118, 56, 48]], "pared": [122, 58, 54], "suelo": [[216, 152, 84], [[[196, 128, 66], 4], [[236, 180, 108], 3], [[176, 108, 56], 2], [[248, 204, 140], 1]]], "camino": [[136, 120, 132], [[[120, 104, 120], 4], [[152, 136, 148], 3], [[104, 90, 106], 2], [[170, 152, 162], 1]]], "borde": [[220, 64, 44], [246, 236, 228]], "tierra": [[176, 120, 70], [[[150, 96, 56], 3], [[204, 150, 96], 3], [[124, 78, 46], 1]]], "polvo": [[236, 190, 120], [210, 150, 84]], "deco": [["cactus", 0.09, 1.5, 5.0, 0.28, "solid", 0.5], ["cactus2", 0.05, 1.4, 4.5, 0.2, "solid", 0.5], ["roca", 0.07, 1.3, 4.0, 0.42, "solid", 0.6], ["seco", 0.12, 1.2, 3.0, 0.3, "deco", 0]]}, "canion": {"nombre": "GRAN CANON", "semilla": 91, "laps_km": "4.0", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [150, 5, 18], [120, -4, -18], [170, 6, 0], [110, 0, 22], [140, -5, -22], [160, 4, 0], [100, 0, 0], [180, -6, 14], [120, 5, -14], [160, -4, 0], [140, 4, 0], [150, 0, 0]], "atajos": [3, 7, 10], "cielo": [[44, 114, 212], [92, 156, 234], [168, 206, 246], [234, 216, 184]], "nubes": [[255, 248, 238], [206, 186, 172]], "sol": [140, 48, 22, [255, 246, 200], [255, 196, 110]], "niebla": [224, 164, 126], "reflejo_asfalto": 0.2, "mont": {"cols": [[186, 76, 44], [124, 42, 30], [230, 118, 72]], "h": 94, "plano": true, "nieve": false}, "copas": [[164, 68, 42], [128, 50, 34], [96, 38, 28]], "pared": [104, 44, 30], "suelo": [[192, 104, 62], [[[164, 82, 46], 4], [[218, 134, 84], 4], [[140, 66, 38], 2]]], "camino": [[124, 112, 118], [[[108, 96, 104], 4], [[142, 128, 136], 3], [[94, 82, 90], 2]]], "borde": [[232, 168, 54], [248, 240, 228]], "tierra": [[168, 96, 56], [[[140, 74, 42], 3], [[194, 120, 76], 3]]], "polvo": [[218, 134, 84], [192, 104, 62]], "deco": [["roca", 0.14, 1.4, 4.5, 0.52, "solid", 0.65], ["cactus", 0.06, 1.5, 4.2, 0.26, "solid", 0.5], ["seco", 0.12, 1.2, 3.0, 0.28, "deco", 0]]}, "nieve": {"nombre": "MONTANA NEVADA", "semilla": 37, "laps_km": "3.7", "nocturno": false, "clima": "nieve", "tramos": [[100, 0, 0], [100, 4, 0], [80, -5, 0], [120, 6, 0], [100, 0, -10], [140, -4, 20], [100, 0, 0], [120, 6, -20], [100, -6, 0], [130, 0, 30], [100, 5, 0], [120, 0, -30], [160, -5, 0], [90, 4, 0], [120, 0, 16], [140, 6, -16], [100, 0, 0], [160, -4, 0], [110, 5, 0], [120, 0, 20], [140, -6, -20], [100, 4, 0], [160, 0, 0], [120, 5, 0], [150, -3, 0], [150, 0, 0]], "atajos": [3, 12, 20, 23], "cielo": [[74, 116, 186], [118, 158, 214], [166, 194, 230], [206, 222, 245]], "nubes": [[230, 238, 250], [165, 185, 212]], "sol": null, "niebla": [186, 208, 236], "reflejo_asfalto": 0.58, "mont": {"cols": [[186, 204, 232], [104, 126, 182], [242, 248, 255]], "h": 96, "plano": false, "nieve": true}, "copas": [[44, 100, 88], [30, 72, 74], [22, 54, 62]], "pared": [22, 56, 64], "suelo": [[212, 226, 246], [[[184, 202, 232], 4], [[245, 250, 255], 4], [[160, 184, 222], 2]]], "camino": [[104, 118, 152], [[[90, 104, 138], 4], [[126, 140, 174], 3], [[78, 90, 124], 2], [[170, 186, 216], 1]]], "borde": [[60, 120, 220], [244, 250, 255]], "tierra": [[150, 120, 96], [[[126, 98, 76], 3], [[176, 146, 120], 3], [[104, 80, 62], 1]]], "polvo": [[255, 255, 255], [210, 226, 246]], "deco": [["pino", 0.16, 1.8, 5.0, 0.55, "solid", 0.25], ["pino2", 0.08, 1.5, 4.0, 0.38, "solid", 0.25], ["muneco", 0.014, 1.4, 2.5, 0.22, "solid", 0.6], ["hielo", 0.05, 1.3, 3.0, 0.25, "deco", 0], ["nieve_b", 0.08, 1.2, 2.8, 0.34, "deco", 0]]}, "neon": {"nombre": "CIUDAD NEON", "semilla": 86, "laps_km": "4.1", "nocturno": true, "clima": null, "tramos": [[100, 0, 0], [140, -3, 0], [120, 4, 8], [100, 0, -8], [160, -5, 0], [120, 0, 16], [140, 5, -16], [120, -2, 0], [180, 0, 22], [100, -4, -22], [160, 4, 0], [120, 0, 0], [180, -6, 12], [120, 0, -12], [160, 5, 0], [100, -3, 0], [180, 3, 18], [120, 0, -18], [160, -4, 0], [140, 4, 0], [150, 0, 0]], "atajos": [4, 10, 16], "cielo": [[14, 10, 42], [28, 18, 76], [58, 26, 124], [112, 38, 152]], "nubes": null, "sol": [320, 58, 28, [255, 90, 190], [140, 30, 160]], "niebla": [44, 22, 88], "reflejo_asfalto": 0.45, "mont": {"skyline": true, "h": 94}, "copas": [[28, 20, 68], [20, 16, 52], [16, 12, 42]], "pared": [16, 12, 38], "suelo": [[24, 20, 54], [[[34, 28, 74], 4], [[240, 46, 150], 0.4], [[40, 236, 208], 0.4], [[18, 14, 42], 3]]], "camino": [[78, 84, 124], [[[66, 72, 110], 4], [[98, 106, 152], 3], [[54, 58, 92], 2], [[142, 154, 210], 1]]], "borde": [[240, 46, 150], [40, 236, 208]], "tierra": [[68, 58, 102], [[[52, 44, 82], 3], [[88, 76, 126], 3]]], "polvo": [[40, 236, 208], [240, 46, 150]], "deco": [["farola_c", 0.11, 1.35, 1.45, 0.24, "solid", 0.35], ["farola_p", 0.11, 1.35, 1.45, 0.24, "solid", 0.35], ["cartel_n", 0.04, 1.9, 3.2, 0.48, "solid", 0.5], ["pilar", 0.03, 2.2, 4.4, 0.18, "solid", 0.8]]}, "lluvia": {"nombre": "AUTOPISTA TORMENTA", "semilla": 104, "laps_km": "4.2", "nocturno": true, "clima": "lluvia", "tramos": [[100, 0, 0], [150, 4, 0], [130, -5, 12], [110, 0, -12], [180, 5, 0], [120, -4, 0], [160, 0, 20], [140, 6, -20], [150, -5, 0], [120, 4, 0], [180, -4, 10], [140, 3, -10], [160, 0, 0]], "atajos": [4, 8, 11], "cielo": [[12, 18, 38], [22, 32, 62], [38, 52, 88], [58, 76, 114]], "nubes": [[52, 64, 96], [24, 30, 52]], "sol": null, "niebla": [34, 46, 76], "reflejo_asfalto": 0.72, "mont": {"skyline": true, "h": 82}, "copas": [[24, 30, 52], [18, 22, 40], [14, 18, 34]], "pared": [14, 18, 34], "suelo": [[24, 30, 48], [[[34, 42, 64], 4], [[54, 72, 104], 2], [[18, 22, 36], 3]]], "camino": [[62, 74, 102], [[[52, 62, 88], 4], [[78, 92, 126], 3], [[118, 140, 184], 1.5]]], "borde": [[40, 170, 255], [220, 236, 255]], "tierra": [[48, 52, 72], [[[38, 40, 58], 3], [[62, 68, 92], 3]]], "polvo": [[150, 190, 235], [90, 120, 165]], "deco": [["farola_c", 0.12, 1.35, 1.5, 0.24, "solid", 0.35], ["cartel_n", 0.04, 1.9, 3.0, 0.48, "solid", 0.5], ["pilar", 0.04, 2.0, 4.0, 0.18, "solid", 0.8]]}, "volcan": {"nombre": "CANON VOLCANICO", "semilla": 66, "laps_km": "4.4", "nocturno": true, "clima": "ceniza", "tramos": [[100, 0, 0], [140, -5, 16], [120, 6, -16], [160, -6, 0], [120, 5, 22], [140, -5, -22], [170, 6, 0], [110, -4, 0], [180, 5, 14], [130, -6, -14], [160, 5, 0], [140, 0, 0]], "atajos": [3, 6, 9], "cielo": [[28, 10, 16], [78, 18, 22], [148, 38, 22], [224, 92, 30]], "nubes": [[140, 46, 30], [70, 22, 20]], "sol": [340, 96, 32, [255, 200, 70], [240, 70, 20]], "niebla": [110, 34, 24], "reflejo_asfalto": 0.38, "mont": {"cols": [[58, 28, 32], [32, 16, 20], [132, 46, 32]], "h": 92, "plano": false, "nieve": false}, "copas": [[46, 22, 24], [32, 16, 18], [22, 12, 14]], "pared": [24, 12, 14], "suelo": [[48, 28, 28], [[[32, 18, 20], 4], [[236, 86, 24], 1.0], [[255, 158, 40], 0.5]]], "camino": [[64, 58, 66], [[[52, 46, 54], 4], [[82, 74, 84], 3], [[42, 38, 44], 2]]], "borde": [[255, 96, 24], [255, 210, 70]], "tierra": [[72, 42, 34], [[[52, 30, 24], 3], [[112, 54, 34], 3]]], "polvo": [[255, 110, 30], [90, 60, 56]], "deco": [["roca_lava", 0.14, 1.4, 4.4, 0.54, "solid", 0.65], ["pilar", 0.04, 1.8, 3.8, 0.18, "solid", 0.8]]}, "circuito": {"nombre": "CIRCUITO PRO GP", "semilla": 99, "laps_km": "4.5", "nocturno": false, "clima": null, "tramos": [[120, 0, 0], [160, 4, 0], [140, -5, 0], [180, 6, 8], [120, 0, -8], [160, -6, 0], [140, 5, 0], [160, -4, 0], [180, 6, 0], [120, -5, 0], [160, 4, 0], [160, 0, 0]], "atajos": [3, 6, 9], "cielo": [[30, 56, 124], [62, 102, 180], [124, 158, 218], [216, 188, 174]], "nubes": [[250, 236, 224], [178, 170, 192]], "sol": [500, 60, 22, [255, 242, 196], [255, 182, 110]], "niebla": [156, 172, 204], "reflejo_asfalto": 0.25, "mont": {"estadio": true, "h": 76}, "copas": [[44, 52, 82], [34, 40, 64], [26, 30, 50]], "pared": [28, 34, 56], "suelo": [[48, 128, 56], [[[38, 108, 46], 4], [[64, 150, 72], 3]]], "camino": [[76, 80, 92], [[[66, 70, 82], 4], [[92, 96, 110], 3], [[56, 60, 72], 2]]], "borde": [[226, 34, 44], [248, 248, 252]], "tierra": [[120, 112, 104], [[[96, 90, 82], 3], [[144, 136, 126], 3]]], "polvo": [[180, 180, 190], [80, 140, 80]], "deco": [["grada", 0.08, 2.0, 4.0, 1.05, "solid", 0.5], ["farola_c", 0.1, 1.35, 1.45, 0.24, "solid", 0.35], ["cartel_n", 0.05, 1.7, 2.8, 0.48, "solid", 0.5]]}, "tokio": {"nombre": "TOKIO NOCTURNO", "semilla": 112, "laps_km": "4.3", "nocturno": true, "clima": null, "tramos": [[100, 0, 0], [140, 5, 0], [120, -6, 10], [160, 4, -10], [140, -5, 0], [180, 6, 14], [110, 0, -14], [150, -4, 0], [160, 5, 0], [120, 0, 0]], "atajos": [2, 5, 8], "cielo": [[10, 8, 34], [24, 16, 64], [48, 22, 104], [96, 34, 138]], "nubes": null, "sol": null, "niebla": [38, 20, 80], "reflejo_asfalto": 0.55, "mont": {"skyline": true, "h": 96}, "copas": [[26, 20, 62], [18, 14, 48], [14, 10, 36]], "pared": [14, 10, 34], "suelo": [[20, 18, 48], [[[30, 26, 68], 4], [[40, 236, 208], 0.5], [[240, 46, 150], 0.5]]], "camino": [[68, 74, 114], [[[56, 62, 98], 4], [[88, 96, 142], 3], [[132, 144, 198], 1]]], "borde": [[255, 220, 60], [40, 236, 208]], "tierra": [[58, 50, 92], [[[44, 38, 72], 3], [[76, 66, 114], 3]]], "polvo": [[40, 236, 208], [255, 220, 60]], "deco": [["farola_p", 0.13, 1.35, 1.45, 0.24, "solid", 0.35], ["cartel_n", 0.07, 1.7, 3.0, 0.5, "solid", 0.5]]}, "alpes": {"nombre": "ALPES SUIZOS", "semilla": 124, "laps_km": "4.1", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [150, 4, 18], [120, -5, -18], [170, 5, 12], [130, -4, -12], [160, 6, 0], [140, -5, 16], [120, 4, -16], [160, 0, 0]], "atajos": [2, 5, 7], "cielo": [[38, 108, 220], [88, 156, 240], [156, 204, 250], [218, 238, 255]], "nubes": [[255, 255, 255], [195, 215, 245]], "sol": [520, 48, 20, [255, 252, 218], [255, 230, 150]], "niebla": [168, 206, 244], "reflejo_asfalto": 0.22, "mont": {"cols": [[120, 148, 186], [74, 96, 142], [178, 204, 236]], "h": 96, "plano": false, "nieve": true}, "copas": [[34, 116, 64], [24, 86, 50], [18, 66, 40]], "pared": [18, 62, 42], "suelo": [[64, 144, 62], [[[48, 122, 48], 4], [[88, 168, 78], 4], [[244, 244, 248], 0.5]]], "camino": [[118, 124, 140], [[[102, 108, 124], 4], [[136, 142, 158], 3]]], "borde": [[226, 48, 48], [248, 248, 252]], "tierra": [[134, 102, 68], [[[110, 82, 54], 3], [[162, 126, 86], 3]]], "polvo": [[88, 168, 78], [200, 200, 210]], "deco": [["pino_v", 0.16, 1.6, 4.8, 0.54, "solid", 0.25], ["arbusto", 0.08, 1.25, 2.8, 0.38, "deco", 0]]}, "sahara": {"nombre": "DUNAS DEL SAHARA", "semilla": 137, "laps_km": "4.2", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [160, -4, 16], [120, 5, -16], [170, -5, 14], [130, 4, -14], [160, -3, 0], [140, 6, 12], [120, -4, -12], [150, 0, 0]], "atajos": [2, 4, 6], "cielo": [[44, 122, 214], [112, 174, 236], [222, 212, 166], [248, 224, 152]], "nubes": [[255, 248, 225], [220, 198, 166]], "sol": [460, 56, 26, [255, 248, 190], [255, 200, 96]], "niebla": [240, 210, 148], "reflejo_asfalto": 0.3, "mont": {"cols": [[224, 168, 86], [182, 126, 56], [246, 204, 124]], "h": 72, "plano": false, "nieve": false}, "copas": [[204, 148, 72], [172, 118, 56], [142, 96, 48]], "pared": [148, 102, 52], "suelo": [[236, 188, 102], [[[218, 166, 82], 4], [[248, 210, 132], 4]]], "camino": [[128, 116, 120], [[[112, 100, 106], 4], [[148, 134, 140], 3]]], "borde": [[230, 150, 40], [250, 240, 215]], "tierra": [[196, 144, 78], [[[170, 120, 62], 3], [[220, 170, 100], 3]]], "polvo": [[248, 210, 132], [218, 166, 82]], "deco": [["roca", 0.1, 1.4, 4.4, 0.48, "solid", 0.6], ["seco", 0.12, 1.2, 3.0, 0.3, "deco", 0]]}, "selva": {"nombre": "SELVA MAYA", "semilla": 149, "laps_km": "4.0", "nocturno": false, "clima": "lluvia", "tramos": [[100, 0, 0], [130, 5, 10], [110, -6, -10], [150, 5, 0], [120, -4, 14], [140, 6, -14], [160, -5, 0], [120, 4, 0], [140, 0, 0]], "atajos": [2, 5, 7], "cielo": [[30, 96, 112], [56, 136, 142], [104, 174, 164], [168, 214, 194]], "nubes": [[218, 238, 228], [136, 172, 166]], "sol": null, "niebla": [132, 182, 166], "reflejo_asfalto": 0.52, "mont": {"cols": [[28, 96, 62], [18, 66, 44], [48, 136, 84]], "h": 88, "plano": false, "nieve": false}, "copas": [[24, 104, 46], [18, 78, 36], [12, 58, 28]], "pared": [14, 56, 30], "suelo": [[34, 104, 46], [[[24, 82, 34], 4], [[52, 134, 60], 4], [[216, 178, 54], 0.6]]], "camino": [[92, 98, 104], [[[78, 84, 90], 4], [[110, 118, 126], 3]]], "borde": [[56, 188, 92], [236, 218, 140]], "tierra": [[102, 74, 46], [[[82, 58, 34], 3], [[126, 94, 60], 3]]], "polvo": [[52, 134, 60], [102, 74, 46]], "deco": [["palmera", 0.12, 1.5, 4.4, 0.58, "solid", 0.28], ["arbol", 0.12, 1.8, 4.8, 0.62, "solid", 0.3], ["pilar", 0.04, 1.8, 3.6, 0.22, "solid", 0.8]]}, "glaciar": {"nombre": "GLACIAR AURORA", "semilla": 163, "laps_km": "4.3", "nocturno": true, "clima": "nieve", "aurora": true, "tramos": [[100, 0, 0], [140, -5, 12], [120, 6, -12], [160, -5, 0], [120, 4, 16], [140, -6, -16], [160, 5, 0], [120, -4, 0], [140, 0, 0]], "atajos": [2, 5, 7], "cielo": [[10, 18, 44], [16, 34, 72], [24, 64, 104], [44, 108, 140]], "nubes": null, "sol": null, "niebla": [48, 106, 142], "reflejo_asfalto": 0.72, "mont": {"cols": [[104, 168, 214], [58, 108, 158], [174, 224, 250]], "h": 92, "plano": false, "nieve": true}, "copas": [[26, 68, 96], [18, 50, 76], [14, 38, 60]], "pared": [16, 42, 66], "suelo": [[166, 208, 240], [[[134, 184, 224], 4], [[214, 238, 255], 4]]], "camino": [[84, 118, 158], [[[68, 100, 140], 4], [[112, 148, 190], 3]]], "borde": [[40, 236, 208], [220, 246, 255]], "tierra": [[110, 140, 176], [[[88, 116, 150], 3], [[140, 170, 206], 3]]], "polvo": [[214, 238, 255], [40, 236, 208]], "deco": [["hielo", 0.14, 1.3, 4.0, 0.38, "solid", 0.55], ["pino", 0.1, 1.7, 4.5, 0.52, "solid", 0.25]]}, "campo": {"nombre": "CAMPOS LAVANDA", "semilla": 177, "laps_km": "3.5", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [150, 3, 8], [120, -3, -8], [160, 4, 0], [130, -4, 10], [150, 3, -10], [160, -3, 0], [140, 0, 0]], "atajos": [2, 4, 6], "cielo": [[64, 92, 186], [118, 128, 214], [192, 168, 224], [242, 204, 196]], "nubes": [[255, 242, 248], [204, 182, 214]], "sol": [490, 62, 24, [255, 244, 206], [255, 190, 140]], "niebla": [196, 176, 218], "reflejo_asfalto": 0.24, "mont": {"cols": [[122, 92, 164], [84, 58, 124], [168, 134, 204]], "h": 78, "plano": false, "nieve": false}, "copas": [[94, 68, 138], [70, 50, 108], [52, 38, 86]], "pared": [54, 42, 86], "suelo": [[114, 72, 158], [[[148, 96, 196], 5], [[88, 56, 126], 4], [[72, 136, 68], 1.5]]], "camino": [[150, 146, 170], [[[134, 130, 154], 4], [[170, 166, 190], 3]]], "borde": [[186, 110, 236], [246, 234, 250]], "tierra": [[138, 108, 96], [[[116, 88, 78], 3], [[164, 132, 118], 3]]], "polvo": [[148, 96, 196], [200, 180, 220]], "deco": [["arbol", 0.1, 1.8, 4.6, 0.58, "solid", 0.3], ["flor_p", 0.14, 1.15, 2.8, 0.22, "deco", 0], ["arbusto", 0.08, 1.3, 3.0, 0.38, "deco", 0]]}, "puerto": {"nombre": "PUERTO NOCTURNO", "semilla": 188, "laps_km": "4.2", "nocturno": true, "clima": null, "tramos": [[100, 0, 0], [150, -4, 0], [120, 5, 8], [160, -5, -8], [130, 4, 0], [160, -4, 10], [140, 5, -10], [150, 0, 0]], "atajos": [2, 4, 6], "cielo": [[18, 24, 48], [34, 46, 82], [62, 74, 112], [108, 96, 118]], "nubes": [[92, 94, 126], [48, 52, 82]], "sol": null, "niebla": [58, 66, 98], "reflejo_asfalto": 0.52, "mont": {"estadio": true, "h": 82}, "copas": [[32, 38, 62], [24, 28, 48], [18, 22, 38]], "pared": [18, 22, 38], "suelo": [[48, 54, 72], [[[38, 42, 58], 4], [[68, 76, 98], 3]]], "camino": [[84, 88, 106], [[[70, 74, 92], 4], [[102, 108, 128], 3]]], "borde": [[255, 150, 30], [255, 255, 255]], "tierra": [[68, 66, 76], [[[52, 50, 60], 3], [[86, 84, 96], 3]]], "polvo": [[255, 150, 30], [120, 126, 148]], "deco": [["farola_c", 0.12, 1.35, 1.5, 0.24, "solid", 0.35], ["pilar", 0.06, 1.8, 3.6, 0.2, "solid", 0.8], ["cartel_n", 0.04, 1.9, 3.2, 0.48, "solid", 0.5]]}, "luna": {"nombre": "AUTOPISTA LUNAR", "semilla": 201, "laps_km": "4.6", "nocturno": true, "clima": null, "tramos": [[100, 0, 0], [140, 4, 18], [120, -5, -18], [160, 6, 20], [120, -6, -20], [160, 5, 0], [140, -5, 14], [120, 4, -14], [150, 0, 0]], "atajos": [2, 4, 7], "cielo": [[4, 4, 14], [8, 10, 26], [14, 18, 44], [22, 28, 64]], "nubes": null, "sol": [140, 44, 26, [120, 210, 255], [40, 110, 220]], "niebla": [20, 24, 52], "reflejo_asfalto": 0.45, "mont": {"cols": [[84, 88, 106], [48, 52, 68], [134, 140, 162]], "h": 78, "plano": false, "nieve": false}, "copas": [[42, 44, 58], [30, 32, 44], [22, 24, 34]], "pared": [24, 26, 38], "suelo": [[74, 78, 96], [[[56, 60, 76], 4], [[102, 108, 128], 4], [[40, 236, 208], 0.3]]], "camino": [[52, 58, 86], [[[42, 48, 72], 4], [[70, 78, 114], 3]]], "borde": [[40, 236, 208], [240, 46, 150]], "tierra": [[64, 66, 84], [[[48, 50, 66], 3], [[88, 90, 112], 3]]], "polvo": [[134, 140, 162], [40, 236, 208]], "deco": [["roca_s", 0.14, 1.4, 4.5, 0.44, "solid", 0.6], ["farola_c", 0.09, 1.35, 1.5, 0.24, "solid", 0.35]]}, "sakura": {"nombre": "PASEO SAKURA", "semilla": 215, "laps_km": "3.5", "nocturno": false, "clima": "petalos", "tramos": [[100, 0, 0], [150, -4, 10], [120, 4, -10], [160, -5, 0], [120, 5, 12], [140, -4, -12], [160, 4, 0], [140, 0, 0]], "atajos": [2, 4, 6], "cielo": [[92, 142, 234], [148, 182, 246], [222, 198, 228], [252, 220, 234]], "nubes": [[255, 246, 250], [228, 196, 214]], "sol": [480, 54, 24, [255, 248, 230], [255, 190, 210]], "niebla": [236, 204, 222], "reflejo_asfalto": 0.26, "mont": {"cols": [[128, 118, 166], [86, 78, 122], [180, 164, 214]], "h": 84, "plano": false, "nieve": false}, "copas": [[236, 134, 174], [204, 102, 146], [170, 78, 120]], "pared": [140, 68, 104], "suelo": [[66, 126, 68], [[[50, 106, 52], 4], [[244, 158, 192], 2.5], [[255, 206, 226], 1.5]]], "camino": [[138, 134, 152], [[[122, 118, 136], 4], [[158, 154, 172], 3]]], "borde": [[240, 110, 164], [255, 244, 248]], "tierra": [[144, 104, 84], [[[118, 82, 66], 3], [[172, 128, 104], 3]]], "polvo": [[244, 158, 192], [255, 220, 234]], "deco": [["sakura", 0.16, 1.7, 4.8, 0.62, "solid", 0.3], ["flor_r", 0.08, 1.15, 2.6, 0.2, "deco", 0]]}, "atardecer": {"nombre": "RUTA ATARDECER", "semilla": 229, "laps_km": "4.0", "nocturno": false, "clima": null, "tramos": [[100, 0, 0], [160, 3, 0], [130, -4, 10], [170, 5, -10], [130, -4, 0], [160, 4, 12], [140, -5, -12], [160, 0, 0]], "atajos": [2, 4, 6], "cielo": [[48, 18, 84], [118, 28, 106], [206, 58, 96], [252, 136, 62], [255, 208, 96]], "nubes": [[255, 190, 120], [170, 54, 96]], "sol": [320, 74, 34, [255, 236, 120], [255, 110, 70]], "niebla": [230, 118, 88], "reflejo_asfalto": 0.45, "mont": {"cols": [[76, 26, 78], [44, 14, 52], [126, 44, 98]], "h": 78, "plano": true, "nieve": false}, "copas": [[52, 18, 62], [38, 12, 48], [26, 8, 36]], "pared": [28, 10, 38], "suelo": [[82, 34, 78], [[[62, 24, 60], 4], [[112, 46, 98], 3], [[240, 100, 70], 0.6]]], "camino": [[88, 76, 106], [[[74, 62, 92], 4], [[108, 94, 128], 3]]], "borde": [[255, 150, 30], [240, 46, 150]], "tierra": [[98, 52, 74], [[[76, 38, 56], 3], [[124, 68, 94], 3]]], "polvo": [[255, 150, 30], [240, 46, 150]], "deco": [["palmera", 0.14, 1.5, 4.4, 0.56, "solid", 0.28], ["pilar", 0.03, 2.0, 4.0, 0.18, "solid", 0.8]]}}, "COPAS": [{"key": "copa_1", "nombre": "NIVEL 1: COPA NOVATO", "mapas": ["valle", "costa", "campo", "bosque"], "vueltas": 2, "dif": 0, "premio": "TROFEO BRONCE"}, {"key": "copa_2", "nombre": "NIVEL 2: COPA AVENTURA", "mapas": ["desierto", "sahara", "canion", "selva"], "vueltas": 2, "dif": 1, "premio": "TROFEO PLATA"}, {"key": "copa_3", "nombre": "NIVEL 3: COPA CLIMA", "mapas": ["alpes", "nieve", "sakura", "lluvia"], "vueltas": 3, "dif": 2, "premio": "TROFEO ORO"}, {"key": "copa_4", "nombre": "NIVEL 4: GP LEYENDA", "mapas": ["tokio", "puerto", "glaciar", "volcan", "luna", "circuito"], "vueltas": 3, "dif": 3, "premio": "COPA LEYENDA"}], "PISTAS_MUSICA": {"menu": {"step_ms": 170, "timbre": "synth_pad", "lead": ["E5", "G5", "A5", "G5", "E5", "D5", "C5", "D5", "E5", "G5", "B5", "A5", "G5", "E5", "D5", "R", "C5", "E5", "G5", "A5", "G5", "E5", "D5", "C5", "D5", "E5", "G5", "E5", "D5", "C5", "A4", "R"], "pad": ["C4", "E4", "G4", "E4", "A3", "C4", "E4", "C4", "F3", "A3", "C4", "A3", "G3", "B3", "D4", "B3", "C4", "E4", "G4", "E4", "F3", "A3", "C4", "A3", "G3", "B3", "D4", "B3", "A3", "E4", "A4", "R"], "bass": ["C3", "G2", "C3", "G2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "A2", "E2", "A2", "R"]}, "catalogo": {"step_ms": 185, "timbre": "bell", "lead": ["B4", "D5", "Fs5", "A5", "G5", "Fs5", "E5", "D5", "E5", "G5", "B5", "A5", "Fs5", "R", "D5", "R", "C5", "E5", "G5", "B5", "A5", "G5", "Fs5", "E5", "D5", "Fs5", "A5", "G5", "Fs5", "E5", "D5", "R"], "pad": ["G3", "B3", "D4", "Fs4", "E3", "G3", "B3", "D4", "C4", "E4", "G4", "B4", "D4", "Fs4", "A4", "Fs4", "A3", "C4", "E4", "G4", "D3", "Fs3", "A3", "C4", "G3", "B3", "D4", "Fs4", "G3", "B3", "D4", "R"], "bass": ["G2", "D3", "G2", "D3", "E2", "B2", "E2", "B2", "C3", "G2", "C3", "G2", "D3", "A2", "D3", "A2", "A2", "E3", "A2", "E3", "D2", "A2", "D2", "A2", "G2", "D3", "G2", "D3", "G2", "D3", "G2", "R"]}, "valle": {"step_ms": 145, "timbre": "bright", "lead": ["G5", "E5", "C5", "D5", "E5", "G5", "A5", "G5", "F5", "D5", "B4", "C5", "D5", "F5", "G5", "F5", "E5", "C5", "A4", "B4", "C5", "E5", "G5", "E5", "D5", "E5", "F5", "D5", "C5", "R", "C5", "R"], "pad": ["C4", "E4", "G4", "E4", "C4", "E4", "G4", "E4", "G3", "B3", "D4", "B3", "G3", "B3", "D4", "B3", "A3", "C4", "E4", "C4", "A3", "C4", "E4", "C4", "F3", "A3", "G3", "B3", "C4", "G3", "C4", "R"], "bass": ["C3", "G2", "C3", "G2", "C3", "G2", "C3", "G2", "G2", "D3", "G2", "D3", "G2", "D3", "G2", "D3", "A2", "E3", "A2", "E3", "A2", "E3", "A2", "E3", "F2", "C3", "G2", "D3", "C3", "G2", "C3", "R"]}, "costa": {"step_ms": 138, "timbre": "bell", "lead": ["C5", "E5", "G5", "C6", "B5", "A5", "G5", "E5", "F5", "A5", "G5", "F5", "E5", "D5", "C5", "R", "D5", "F5", "A5", "G5", "E5", "G5", "C6", "A5", "G5", "F5", "E5", "D5", "C5", "E5", "G5", "R"], "pad": ["C4", "G4", "E4", "G4", "A3", "E4", "C4", "E4", "F3", "C4", "A3", "C4", "G3", "D4", "B3", "D4", "D3", "A3", "F3", "A3", "C4", "G4", "E4", "G4", "G3", "D4", "B3", "D4", "C4", "G4", "E4", "R"], "bass": ["C3", "G2", "C3", "G2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "D2", "A2", "D2", "A2", "C3", "G2", "C3", "G2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "R"]}, "bosque": {"step_ms": 155, "timbre": "warm", "lead": ["D5", "F5", "A5", "G5", "F5", "E5", "D5", "C5", "Bb4", "D5", "F5", "E5", "D5", "C5", "A4", "R", "C5", "E5", "G5", "F5", "E5", "D5", "C5", "Bb4", "A4", "D5", "F5", "E5", "D5", "R", "D5", "R"], "pad": ["D4", "F4", "A4", "F4", "C4", "E4", "G4", "E4", "Bb3", "D4", "F4", "D4", "A3", "Cs4", "E4", "Cs4", "C4", "E4", "G4", "E4", "Bb3", "D4", "F4", "D4", "A3", "D4", "F4", "D4", "D4", "A3", "D4", "R"], "bass": ["D3", "A2", "D3", "A2", "C3", "G2", "C3", "G2", "Bb2", "F2", "Bb2", "F2", "A2", "E2", "A2", "E2", "C3", "G2", "C3", "G2", "Bb2", "F2", "Bb2", "F2", "A2", "E2", "A2", "E2", "D3", "A2", "D3", "R"]}, "desierto": {"step_ms": 140, "timbre": "warm", "lead": ["A4", "R", "E5", "D5", "C5", "B4", "A4", "G4", "A4", "R", "C5", "E5", "F5", "E5", "D5", "C5", "B4", "R", "E5", "D5", "C5", "B4", "A4", "Ab4", "A4", "B4", "C5", "B4", "A4", "R", "A4", "R"], "pad": ["A3", "C4", "E4", "C4", "A3", "C4", "E4", "C4", "F3", "A3", "C4", "A3", "F3", "A3", "C4", "A3", "E3", "Ab3", "B3", "Ab3", "E3", "Ab3", "B3", "Ab3", "A3", "C4", "E4", "C4", "A3", "E3", "A3", "R"], "bass": ["A2", "E2", "A2", "E2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "F2", "C3", "F2", "C3", "E2", "B2", "E2", "B2", "E2", "B2", "E2", "B2", "A2", "E2", "A2", "E2", "A2", "E2", "A2", "R"]}, "canion": {"step_ms": 134, "timbre": "bright", "lead": ["E5", "G5", "A5", "G5", "E5", "D5", "E5", "G5", "B5", "A5", "G5", "E5", "D5", "B4", "D5", "R", "E5", "G5", "B5", "D6", "B5", "A5", "G5", "E5", "G5", "A5", "G5", "E5", "D5", "E5", "E5", "R"], "pad": ["E4", "G4", "B4", "G4", "D4", "Fs4", "A4", "Fs4", "G3", "B3", "D4", "B3", "D4", "Fs4", "A4", "Fs4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "D4", "Fs4", "A4", "Fs4", "E4", "B3", "E4", "R"], "bass": ["E2", "B2", "E2", "B2", "D2", "A2", "D2", "A2", "G2", "D3", "G2", "D3", "D2", "A2", "D2", "A2", "E2", "B2", "E2", "B2", "C3", "G2", "C3", "G2", "D2", "A2", "D2", "A2", "E2", "B2", "E2", "R"]}, "nieve": {"step_ms": 160, "timbre": "bell", "lead": ["E5", "G5", "B5", "E6", "D6", "B5", "G5", "B5", "C6", "B5", "A5", "G5", "Fs5", "A5", "D6", "B5", "G5", "B5", "E6", "D6", "C6", "B5", "A5", "G5", "Fs5", "G5", "A5", "Fs5", "E5", "R", "E5", "R"], "pad": ["E4", "G4", "B4", "G4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "D4", "Fs4", "A4", "Fs4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "B3", "Eb4", "Fs4", "Eb4", "E4", "B3", "E4", "R"], "bass": ["E3", "B2", "E3", "B2", "E3", "B2", "E3", "B2", "C3", "G2", "C3", "G2", "D3", "A2", "D3", "A2", "E3", "B2", "E3", "B2", "C3", "G2", "C3", "G2", "B2", "Fs2", "B2", "Fs2", "E2", "B2", "E2", "R"]}, "neon": {"step_ms": 136, "timbre": "synth_pad", "lead": ["D5", "R", "F5", "A5", "G5", "R", "F5", "E5", "F5", "R", "A5", "C6", "Bb5", "R", "A5", "G5", "A5", "R", "D6", "C6", "Bb5", "A5", "G5", "F5", "E5", "F5", "G5", "E5", "D5", "R", "D5", "R"], "pad": ["D4", "F4", "A4", "F4", "D4", "F4", "A4", "F4", "Bb3", "D4", "F4", "D4", "C4", "E4", "G4", "E4", "F3", "A3", "C4", "A3", "G3", "Bb3", "D4", "Bb3", "A3", "Cs4", "E4", "Cs4", "D4", "A3", "D4", "R"], "bass": ["D2", "D3", "D2", "D3", "D2", "D3", "D2", "D3", "Bb2", "F2", "Bb2", "F2", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "A2", "E2", "A2", "E2", "D2", "A2", "D2", "R"]}, "lluvia": {"step_ms": 148, "timbre": "synth_pad", "lead": ["C5", "Eb5", "G5", "Bb5", "Ab5", "G5", "F5", "Eb5", "D5", "F5", "Ab5", "G5", "F5", "Eb5", "D5", "R", "Eb5", "G5", "Bb5", "C6", "Bb5", "Ab5", "G5", "F5", "Eb5", "D5", "C5", "D5", "Eb5", "C5", "C5", "R"], "pad": ["C4", "Eb4", "G4", "Eb4", "Ab3", "C4", "Eb4", "C4", "F3", "Ab3", "C4", "Ab3", "G3", "B3", "D4", "B3", "C4", "Eb4", "G4", "Eb4", "Ab3", "C4", "Eb4", "C4", "G3", "B3", "D4", "B3", "C4", "G3", "C4", "R"], "bass": ["C3", "G2", "C3", "G2", "Ab2", "Eb2", "Ab2", "Eb2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "Ab2", "Eb2", "Ab2", "Eb2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "R"]}, "volcan": {"step_ms": 126, "timbre": "bright", "lead": ["E5", "E5", "G5", "A5", "Bb5", "A5", "G5", "E5", "D5", "E5", "G5", "E5", "D5", "B4", "D5", "R", "E5", "G5", "A5", "B5", "D6", "B5", "A5", "G5", "A5", "G5", "E5", "D5", "E5", "R", "E5", "R"], "pad": ["E4", "G4", "B4", "G4", "E4", "G4", "B4", "G4", "D4", "F4", "A4", "F4", "B3", "D4", "Fs4", "D4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "D4", "Fs4", "A4", "Fs4", "E4", "B3", "E4", "R"], "bass": ["E2", "E3", "E2", "E3", "E2", "E3", "E2", "E3", "D2", "D3", "D2", "D3", "B2", "Fs2", "B2", "Fs2", "E2", "E3", "E2", "E3", "C3", "G2", "C3", "G2", "D2", "A2", "D2", "A2", "E2", "B2", "E2", "R"]}, "circuito": {"step_ms": 124, "timbre": "synth_pad", "lead": ["F5", "A5", "C6", "A5", "G5", "Bb5", "D6", "Bb5", "C6", "A5", "F5", "G5", "A5", "G5", "F5", "R", "D5", "F5", "A5", "C6", "Bb5", "G5", "E5", "G5", "F5", "A5", "C6", "E6", "C6", "A5", "F5", "R"], "pad": ["F4", "A4", "C5", "A4", "G3", "Bb3", "D4", "Bb3", "C4", "E4", "G4", "E4", "F4", "A4", "C5", "A4", "D4", "F4", "A4", "F4", "G3", "Bb3", "D4", "Bb3", "C4", "E4", "G4", "E4", "F4", "C4", "F4", "R"], "bass": ["F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "C3", "D2", "A2", "D2", "A2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "R"]}, "tokio": {"step_ms": 132, "timbre": "synth_pad", "lead": ["D5", "R", "F5", "A5", "G5", "R", "F5", "E5", "F5", "R", "A5", "C6", "Bb5", "R", "A5", "G5", "A5", "R", "D6", "C6", "Bb5", "A5", "G5", "F5", "E5", "F5", "G5", "E5", "D5", "R", "D5", "R"], "pad": ["D4", "F4", "A4", "F4", "D4", "F4", "A4", "F4", "Bb3", "D4", "F4", "D4", "C4", "E4", "G4", "E4", "F3", "A3", "C4", "A3", "G3", "Bb3", "D4", "Bb3", "A3", "Cs4", "E4", "Cs4", "D4", "A3", "D4", "R"], "bass": ["D2", "D3", "D2", "D3", "D2", "D3", "D2", "D3", "Bb2", "F2", "Bb2", "F2", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "A2", "E2", "A2", "E2", "D2", "A2", "D2", "R"]}, "alpes": {"step_ms": 141, "timbre": "bright", "lead": ["G5", "E5", "C5", "D5", "E5", "G5", "A5", "G5", "F5", "D5", "B4", "C5", "D5", "F5", "G5", "F5", "E5", "C5", "A4", "B4", "C5", "E5", "G5", "E5", "D5", "E5", "F5", "D5", "C5", "R", "C5", "R"], "pad": ["C4", "E4", "G4", "E4", "C4", "E4", "G4", "E4", "G3", "B3", "D4", "B3", "G3", "B3", "D4", "B3", "A3", "C4", "E4", "C4", "A3", "C4", "E4", "C4", "F3", "A3", "G3", "B3", "C4", "G3", "C4", "R"], "bass": ["C3", "G2", "C3", "G2", "C3", "G2", "C3", "G2", "G2", "D3", "G2", "D3", "G2", "D3", "G2", "D3", "A2", "E3", "A2", "E3", "A2", "E3", "A2", "E3", "F2", "C3", "G2", "D3", "C3", "G2", "C3", "R"]}, "sahara": {"step_ms": 136, "timbre": "warm", "lead": ["A4", "R", "E5", "D5", "C5", "B4", "A4", "G4", "A4", "R", "C5", "E5", "F5", "E5", "D5", "C5", "B4", "R", "E5", "D5", "C5", "B4", "A4", "Ab4", "A4", "B4", "C5", "B4", "A4", "R", "A4", "R"], "pad": ["A3", "C4", "E4", "C4", "A3", "C4", "E4", "C4", "F3", "A3", "C4", "A3", "F3", "A3", "C4", "A3", "E3", "Ab3", "B3", "Ab3", "E3", "Ab3", "B3", "Ab3", "A3", "C4", "E4", "C4", "A3", "E3", "A3", "R"], "bass": ["A2", "E2", "A2", "E2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "F2", "C3", "F2", "C3", "E2", "B2", "E2", "B2", "E2", "B2", "E2", "B2", "A2", "E2", "A2", "E2", "A2", "E2", "A2", "R"]}, "selva": {"step_ms": 151, "timbre": "warm", "lead": ["D5", "F5", "A5", "G5", "F5", "E5", "D5", "C5", "Bb4", "D5", "F5", "E5", "D5", "C5", "A4", "R", "C5", "E5", "G5", "F5", "E5", "D5", "C5", "Bb4", "A4", "D5", "F5", "E5", "D5", "R", "D5", "R"], "pad": ["D4", "F4", "A4", "F4", "C4", "E4", "G4", "E4", "Bb3", "D4", "F4", "D4", "A3", "Cs4", "E4", "Cs4", "C4", "E4", "G4", "E4", "Bb3", "D4", "F4", "D4", "A3", "D4", "F4", "D4", "D4", "A3", "D4", "R"], "bass": ["D3", "A2", "D3", "A2", "C3", "G2", "C3", "G2", "Bb2", "F2", "Bb2", "F2", "A2", "E2", "A2", "E2", "C3", "G2", "C3", "G2", "Bb2", "F2", "Bb2", "F2", "A2", "E2", "A2", "E2", "D3", "A2", "D3", "R"]}, "glaciar": {"step_ms": 156, "timbre": "bell", "lead": ["E5", "G5", "B5", "E6", "D6", "B5", "G5", "B5", "C6", "B5", "A5", "G5", "Fs5", "A5", "D6", "B5", "G5", "B5", "E6", "D6", "C6", "B5", "A5", "G5", "Fs5", "G5", "A5", "Fs5", "E5", "R", "E5", "R"], "pad": ["E4", "G4", "B4", "G4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "D4", "Fs4", "A4", "Fs4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "B3", "Eb4", "Fs4", "Eb4", "E4", "B3", "E4", "R"], "bass": ["E3", "B2", "E3", "B2", "E3", "B2", "E3", "B2", "C3", "G2", "C3", "G2", "D3", "A2", "D3", "A2", "E3", "B2", "E3", "B2", "C3", "G2", "C3", "G2", "B2", "Fs2", "B2", "Fs2", "E2", "B2", "E2", "R"]}, "campo": {"step_ms": 134, "timbre": "bell", "lead": ["C5", "E5", "G5", "C6", "B5", "A5", "G5", "E5", "F5", "A5", "G5", "F5", "E5", "D5", "C5", "R", "D5", "F5", "A5", "G5", "E5", "G5", "C6", "A5", "G5", "F5", "E5", "D5", "C5", "E5", "G5", "R"], "pad": ["C4", "G4", "E4", "G4", "A3", "E4", "C4", "E4", "F3", "C4", "A3", "C4", "G3", "D4", "B3", "D4", "D3", "A3", "F3", "A3", "C4", "G4", "E4", "G4", "G3", "D4", "B3", "D4", "C4", "G4", "E4", "R"], "bass": ["C3", "G2", "C3", "G2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "D2", "A2", "D2", "A2", "C3", "G2", "C3", "G2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "R"]}, "puerto": {"step_ms": 144, "timbre": "synth_pad", "lead": ["C5", "Eb5", "G5", "Bb5", "Ab5", "G5", "F5", "Eb5", "D5", "F5", "Ab5", "G5", "F5", "Eb5", "D5", "R", "Eb5", "G5", "Bb5", "C6", "Bb5", "Ab5", "G5", "F5", "Eb5", "D5", "C5", "D5", "Eb5", "C5", "C5", "R"], "pad": ["C4", "Eb4", "G4", "Eb4", "Ab3", "C4", "Eb4", "C4", "F3", "Ab3", "C4", "Ab3", "G3", "B3", "D4", "B3", "C4", "Eb4", "G4", "Eb4", "Ab3", "C4", "Eb4", "C4", "G3", "B3", "D4", "B3", "C4", "G3", "C4", "R"], "bass": ["C3", "G2", "C3", "G2", "Ab2", "Eb2", "Ab2", "Eb2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "Ab2", "Eb2", "Ab2", "Eb2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "R"]}, "luna": {"step_ms": 122, "timbre": "bright", "lead": ["E5", "E5", "G5", "A5", "Bb5", "A5", "G5", "E5", "D5", "E5", "G5", "E5", "D5", "B4", "D5", "R", "E5", "G5", "A5", "B5", "D6", "B5", "A5", "G5", "A5", "G5", "E5", "D5", "E5", "R", "E5", "R"], "pad": ["E4", "G4", "B4", "G4", "E4", "G4", "B4", "G4", "D4", "F4", "A4", "F4", "B3", "D4", "Fs4", "D4", "E4", "G4", "B4", "G4", "C4", "E4", "G4", "E4", "D4", "Fs4", "A4", "Fs4", "E4", "B3", "E4", "R"], "bass": ["E2", "E3", "E2", "E3", "E2", "E3", "E2", "E3", "D2", "D3", "D2", "D3", "B2", "Fs2", "B2", "Fs2", "E2", "E3", "E2", "E3", "C3", "G2", "C3", "G2", "D2", "A2", "D2", "A2", "E2", "B2", "E2", "R"]}, "sakura": {"step_ms": 134, "timbre": "bell", "lead": ["C5", "E5", "G5", "C6", "B5", "A5", "G5", "E5", "F5", "A5", "G5", "F5", "E5", "D5", "C5", "R", "D5", "F5", "A5", "G5", "E5", "G5", "C6", "A5", "G5", "F5", "E5", "D5", "C5", "E5", "G5", "R"], "pad": ["C4", "G4", "E4", "G4", "A3", "E4", "C4", "E4", "F3", "C4", "A3", "C4", "G3", "D4", "B3", "D4", "D3", "A3", "F3", "A3", "C4", "G4", "E4", "G4", "G3", "D4", "B3", "D4", "C4", "G4", "E4", "R"], "bass": ["C3", "G2", "C3", "G2", "A2", "E2", "A2", "E2", "F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "D2", "A2", "D2", "A2", "C3", "G2", "C3", "G2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "R"]}, "atardecer": {"step_ms": 120, "timbre": "synth_pad", "lead": ["F5", "A5", "C6", "A5", "G5", "Bb5", "D6", "Bb5", "C6", "A5", "F5", "G5", "A5", "G5", "F5", "R", "D5", "F5", "A5", "C6", "Bb5", "G5", "E5", "G5", "F5", "A5", "C6", "E6", "C6", "A5", "F5", "R"], "pad": ["F4", "A4", "C5", "A4", "G3", "Bb3", "D4", "Bb3", "C4", "E4", "G4", "E4", "F4", "A4", "C5", "A4", "D4", "F4", "A4", "F4", "G3", "Bb3", "D4", "Bb3", "C4", "E4", "G4", "E4", "F4", "C4", "F4", "R"], "bass": ["F2", "C3", "F2", "C3", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "C3", "D2", "A2", "D2", "A2", "G2", "D3", "G2", "D3", "C3", "G2", "C3", "G2", "F2", "C3", "F2", "R"]}}, "NOTAS_HZ": {"R": 0.0, "C2": 65.41, "D2": 73.42, "Eb2": 77.78, "E2": 82.41, "F2": 87.31, "Fs2": 92.5, "G2": 98.0, "Ab2": 103.83, "A2": 110.0, "Bb2": 116.54, "B2": 123.47, "C3": 130.81, "Cs3": 138.59, "D3": 146.83, "Eb3": 155.56, "E3": 164.81, "F3": 174.61, "Fs3": 185.0, "G3": 196.0, "Ab3": 207.65, "A3": 220.0, "Bb3": 233.08, "B3": 246.94, "C4": 261.63, "Cs4": 277.18, "D4": 293.66, "Eb4": 311.13, "E4": 329.63, "F4": 349.23, "Fs4": 369.99, "G4": 392.0, "Ab4": 415.3, "A4": 440.0, "Bb4": 466.16, "B4": 493.88, "C5": 523.25, "Cs5": 554.37, "D5": 587.33, "Eb5": 622.25, "E5": 659.25, "F5": 698.46, "Fs5": 739.99, "G5": 783.99, "Ab5": 830.61, "A5": 880.0, "Bb5": 932.33, "B5": 987.77, "C6": 1046.5, "D6": 1174.66, "E6": 1318.51}};
+
+const W = 640, H = 360, HORIZON = 132, FPS = 60;
+const SEG_LEN = 200, ROAD_W = 1300, CAM_H = 1000;
+const CAM_DEPTH = 1.0 / Math.tan(50 * Math.PI / 180);
+const PLAYER_Z = CAM_H * CAM_DEPTH;
+const DRAW_DIST = 210;
+
+const MAX_SPEED = 8800.0;
+const ACCEL = MAX_SPEED / 4.2;
+const FRENO = MAX_SPEED * 1.15;
+const DECEL = MAX_SPEED / 5.5;
+const FUERA_DECEL = MAX_SPEED / 2.2;
+const FUERA_LIM = MAX_SPEED * 0.34;
+const CENTRIF = 0.19;
+const ATAJO_BONUS = 0.65;
+const PW = 0.25;
+const CAR_WN = 0.27;
+const NUM_AUTOS = 10;
+
+const PINK = [240, 46, 150];
+const CYAN = [40, 236, 208];
+const WHITE = [255, 255, 255];
+const DK = [20, 10, 40];
+const NAVY = [24, 30, 72];
+const NAVY2 = [84, 96, 190];
+const YELLOW = [255, 220, 60];
+const ORANGE = [255, 150, 30];
+const RED = [240, 50, 50];
+const GREEN = [70, 220, 90];
+const GOLD = [255, 210, 70];
+
+const PAL = GAME_DATA.PAL;
+const COLORES_AGENCIA = GAME_DATA.COLORES_AGENCIA;
+const MARCAS_ORDEN = GAME_DATA.MARCAS_ORDEN;
+const MODELOS_JUGADOR = GAME_DATA.MODELOS_JUGADOR;
+const ORDEN = GAME_DATA.ORDEN;
+const MAPAS = GAME_DATA.MAPAS;
+const COPAS = GAME_DATA.COPAS;
+const NOTAS_HZ = GAME_DATA.NOTAS_HZ;
+const PISTAS_MUSICA = GAME_DATA.PISTAS_MUSICA;
+
+const FONT = {
+  '0': ["###","#.#","#.#","#.#","###"], '1': [".#.","##.",".#.",".#.","###"],
+  '2': ["###","..#","###","#..","###"], '3': ["###","..#","###","..#","###"],
+  '4': ["#.#","#.#","###","..#","..#"], '5': ["###","#..","###","..#","###"],
+  '6': ["###","#..","###","#.#","###"], '7': ["###","..#","..#","..#","..#"],
+  '8': ["###","#.#","###","#.#","###"], '9': ["###","#.#","###","..#","###"],
+  'A': [".#.","#.#","###","#.#","#.#"], 'B': ["##.","#.#","##.","#.#","##."],
+  'C': [".##","#..","#..","#..",".##"], 'D': ["##.","#.#","#.#","#.#","##."],
+  'E': ["###","#..","##.","#..","###"], 'F': ["###","#..","##.","#..","#.."],
+  'G': [".##","#..","#.#","#.#",".##"], 'H': ["#.#","#.#","###","#.#","#.#"],
+  'I': ["###",".#.",".#.",".#.","###"], 'J': ["..#","..#","..#","#.#",".#."],
+  'K': ["#.#","#.#","##.","#.#","#.#"], 'L': ["#..","#..","#..","#..","###"],
+  'M': ["#.#","###","###","#.#","#.#"], 'N': ["##.","#.#","#.#","#.#","#.#"],
+  'O': [".#.","#.#","#.#","#.#",".#."], 'P': ["##.","#.#","##.","#..","#.."],
+  'Q': [".#.","#.#","#.#",".##","..#"], 'R': ["##.","#.#","##.","#.#","#.#"],
+  'S': [".##","#..",".#.","..#","##."], 'T': ["###",".#.",".#.",".#.",".#."],
+  'U': ["#.#","#.#","#.#","#.#","###"], 'V': ["#.#","#.#","#.#",".#.",".#."],
+  'W': ["#.#","#.#","###","###","#.#"], 'X': ["#.#","#.#",".#.","#.#","#.#"],
+  'Y': ["#.#","#.#",".#.",".#.",".#."], 'Z': ["###","..#",".#.","#..","###"],
+  ':': ["...",".#.","...",".#.","..."], '.': ["...","...","...","...",".#."],
+  '/': ["..#","..#",".#.","#..","#.."], '!': [".#.",".#.",".#.","...",".#."],
+  '-': ["...","...","###","...","..."], '%': ["#.#","..#",".#.","#..","#.#"],
+  '(': [".#.","#..","#..","#..",".#."], ')': [".#.","..#","..#","..#",".#."],
+  '+': ["...",".#.","###",".#.","..."], ',': ["...","...","...",".#.","#.."],
+  '<': ["..#",".#.","#..",".#.","..#"], '>': ["#..",".#.","..#",".#.","#.."],
+  '|': [".#.",".#.",".#.",".#.",".#."], '[': ["##.","#..","#..","#..","##."],
+  ']': [".##","..#","..#","..#",".##"], '_': ["...","...","...","...","###"],
+  ' ': ["...","...","...","...","..."]
+};
+
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rgb(c, a = 1) {
+  return a >= 1 ? `rgb(${c[0]|0},${c[1]|0},${c[2]|0})` : `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+}
+function fmtT(t) {
+  if (t == null) return "--:--:--";
+  t = Math.max(0, t);
+  const m = (t / 60) | 0, s = (t % 60) | 0, c = ((t * 100) % 100) | 0;
+  return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}:${String(c).padStart(2,'0')}`;
+}
+function ordinal(n) {
+  if (n % 100 >= 10 && n % 100 <= 20) return n + "TH";
+  return n + ({1:"ST",2:"ND",3:"RD"}[n % 10] || "TH");
+}
+function makeSeededRng(seed) {
+  let s = (seed >>> 0) || 1;
+  return {
+    rand() { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; },
+    uniform(a, b) { return a + this.rand() * (b - a); },
+    randrange(a, b) { if (b === undefined) { b = a; a = 0; } return a + Math.floor(this.rand() * (b - a)); },
+    randint(a, b) { return a + Math.floor(this.rand() * (b - a + 1)); },
+    choice(arr) { return arr[Math.floor(this.rand() * arr.length)]; }
+  };
+}
+
+function makePythonRng(seed) {
+  const N = 624, M = 397;
+  const mt = new Uint32Array(N);
+  const key = [Number(seed) >>> 0];
+  mt[0] = 19650218 >>> 0;
+  for (let i = 1; i < N; i++) {
+    const q = mt[i - 1] ^ (mt[i - 1] >>> 30);
+    mt[i] = (Math.imul(1812433253, q) + i) >>> 0;
+  }
+  let i = 1, j = 0;
+  for (let k = Math.max(N, key.length); k > 0; k--) {
+    const q = mt[i - 1] ^ (mt[i - 1] >>> 30);
+    mt[i] = ((mt[i] ^ Math.imul(q, 1664525)) + key[j] + j) >>> 0;
+    i++; j++;
+    if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
+    if (j >= key.length) j = 0;
+  }
+  for (let k = N - 1; k > 0; k--) {
+    const q = mt[i - 1] ^ (mt[i - 1] >>> 30);
+    mt[i] = ((mt[i] ^ Math.imul(q, 1566083941)) - i) >>> 0;
+    i++;
+    if (i >= N) { mt[0] = mt[N - 1]; i = 1; }
+  }
+  mt[0] = 0x80000000;
+  let index = N;
+  function uint32() {
+    if (index >= N) {
+      for (let k = 0; k < N; k++) {
+        const y = (mt[k] & 0x80000000) | (mt[(k + 1) % N] & 0x7fffffff);
+        mt[k] = (mt[(k + M) % N] ^ (y >>> 1) ^ ((y & 1) ? 0x9908b0df : 0)) >>> 0;
+      }
+      index = 0;
+    }
+    let y = mt[index++];
+    y ^= y >>> 11;
+    y ^= (y << 7) & 0x9d2c5680;
+    y ^= (y << 15) & 0xefc60000;
+    y ^= y >>> 18;
+    return y >>> 0;
+  }
+  function randbelow(n) {
+    const bits = 32 - Math.clz32(n);
+    let v;
+    do { v = uint32() >>> (32 - bits); } while (v >= n);
+    return v;
+  }
+  const rng = {
+    rand() { return this.random(); },
+    random() {
+      const a = uint32() >>> 5;
+      const b = uint32() >>> 6;
+      return (a * 67108864 + b) / 9007199254740992;
+    },
+    uniform(a, b) { return a + (b - a) * this.random(); },
+    randrange(a, b) {
+      if (b === undefined) { b = a; a = 0; }
+      return a + randbelow(b - a);
+    },
+    randint(a, b) { return a + randbelow(b - a + 1); },
+    choice(arr) { return arr[randbelow(arr.length)]; },
+    choices(arr, weights) {
+      const total = weights.reduce((v, n) => v + n, 0);
+      let r = this.random() * total;
+      for (let k = 0; k < arr.length; k++) { r -= weights[k]; if (r < 0) return [arr[k]]; }
+      return [arr[arr.length - 1]];
+    }
+  };
+  return rng;
+}
+
+function makePixelTexture(w, h, base, specks, rng, coverage = 0.75) {
+  const c = makeCanvas(w, h), ctx = c.getContext('2d');
+  const im = ctx.createImageData(w, h), d = im.data;
+  for (let i = 0; i < w * h; i++) {
+    const k = i * 4; d[k] = base[0]; d[k + 1] = base[1]; d[k + 2] = base[2]; d[k + 3] = 255;
+  }
+  const sizes = [[1,1],[2,1],[2,2],[3,2],[1,2],[3,1],[4,2]];
+  const cols = specks.map(v => v[0]), weights = specks.map(v => v[1]);
+  const count = Math.floor(w * h * coverage / 2.4);
+  for (let n = 0; n < count; n++) {
+    const [sw, sh] = rng.choice(sizes);
+    const col = rng.choices(cols, weights)[0];
+    const x = rng.randrange(w), y = rng.randrange(h);
+    for (let yy = y; yy < Math.min(h, y + sh); yy++) for (let xx = x; xx < Math.min(w, x + sw); xx++) {
+      const k = (yy * w + xx) * 4; d[k] = col[0]; d[k+1] = col[1]; d[k+2] = col[2];
+    }
+  }
+  ctx.putImageData(im, 0, 0);
+  return c;
+}
+
+function darkenTexture(src, factor) {
+  const c = makeCanvas(src.width, src.height), cx = c.getContext('2d');
+  const im = src.getContext('2d').getImageData(0, 0, src.width, src.height), d = im.data;
+  for (let i = 0; i < d.length; i += 4) { d[i] = (d[i] * factor) | 0; d[i+1] = (d[i+1] * factor) | 0; d[i+2] = (d[i+2] * factor) | 0; }
+  cx.putImageData(im, 0, 0); return c;
+}
+
+function reflectRoadTexture(src, skyColor, intensity, rng) {
+  const c = makeCanvas(src.width, src.height), cx = c.getContext('2d');
+  const im = src.getContext('2d').getImageData(0, 0, src.width, src.height), d = im.data;
+  const aMax = Math.floor(255 * intensity), w = src.width, h = src.height;
+  for (let x = 0; x < w; x++) {
+    const nx = Math.abs((x - w / 2) / (w / 2));
+    const a = Math.floor(aMax * (0.25 + 0.75 * Math.pow(nx, 1.6))) / 255;
+    for (let y = 0; y < h; y++) {
+      const k = (y * w + x) * 4;
+      d[k] = d[k] * (1-a) + skyColor[0] * a;
+      d[k+1] = d[k+1] * (1-a) + skyColor[1] * a;
+      d[k+2] = d[k+2] * (1-a) + skyColor[2] * a;
+    }
+  }
+  for (let q = 0; q < 28; q++) {
+    const x = rng.randrange(w), y = rng.randrange(h), a = (aMax * 0.75) / 255;
+    for (let xx = x; xx < Math.min(w, x + 2); xx++) {
+      const k = (y * w + xx) * 4;
+      d[k] = d[k] * (1-a) + 255*a; d[k+1] = d[k+1] * (1-a) + 255*a; d[k+2] = d[k+2] * (1-a) + 255*a;
+    }
+  }
+  cx.putImageData(im, 0, 0); return c;
+}
+
+function makeMountains(rng, w, hmax, cfg) {
+  const c = makeCanvas(w, hmax), cx = c.getContext('2d');
+  const im = cx.createImageData(w, hmax), d = im.data;
+  const [base, osc, light] = cfg.cols;
+  const n = 12, pts = Array.from({length:n}, () => rng.uniform(0.3, 1.0));
+  const alts = new Array(w);
+  for (let x = 0; x < w; x++) {
+    const t = x * n / w, i = Math.floor(t), f = t - i;
+    let h = pts[i % n] * (1-f) + pts[(i+1) % n] * f;
+    h += 0.05 * Math.sin(2*Math.PI*17*x/w) + 0.03 * Math.sin(2*Math.PI*43*x/w + 1.3);
+    if (cfg.plano) h = Math.round(h * 5) / 5;
+    alts[x] = clamp(h, 0.12, 1);
+  }
+  for (let x = 0; x < w; x++) {
+    const top = hmax - Math.floor(alts[x] * hmax);
+    const sl = alts[(x+1)%w] - alts[(x-1+w)%w];
+    for (let y = top; y < hmax; y++) {
+      const prof = (y-top) / Math.max(1, hmax-top);
+      let col = base;
+      if (sl > 0.003) col = rng.rand() < 0.85 ? light : base;
+      else if (sl < -0.003) col = rng.rand() < 0.88 ? osc : base;
+      if (cfg.nieve && y-top < 8 + ((x*7)%7)) col = sl >= 0 ? [250,252,255] : [200,215,240];
+      const r = Math.floor(lerp(col[0], osc[0], prof*0.35));
+      const g = Math.floor(lerp(col[1], osc[1], prof*0.35));
+      const b = Math.floor(lerp(col[2], osc[2], prof*0.35));
+      const k = (y*w+x)*4; d[k]=r; d[k+1]=g; d[k+2]=b; d[k+3]=255;
+    }
+  }
+  cx.putImageData(im,0,0); return c;
+}
+
+function makeSkyline(rng, w, hmax, stadium, cols) {
+  const c = makeCanvas(w, hmax), cx = c.getContext('2d');
+  let x = 0;
+  while (x < w) {
+    const bw = stadium ? rng.randint(46,82) : rng.randint(26,56);
+    const bh = rng.randint(stadium ? 28 : 30, hmax - (stadium ? 10 : 4));
+    const top = hmax - bh;
+    cx.fillStyle = rgb(stadium ? [30,34,58] : [18,14,44]); cx.fillRect(x,top,bw-2,bh);
+    cx.fillStyle = rgb(stadium ? [60,70,110] : [34,28,76]); cx.fillRect(x,top,stadium?bw-2:5,stadium?4:bh);
+    if (stadium) {
+      for (let y=top+8;y<hmax-4;y+=6) { cx.strokeStyle='rgb(90,102,150)'; cx.lineWidth=2; cx.beginPath(); cx.moveTo(x+4,y); cx.lineTo(x+bw-6,y); cx.stroke(); }
+      if (rng.rand()<0.55) { const tx=x+(bw/2|0); cx.fillStyle='rgb(140,150,180)';cx.fillRect(tx-2,Math.max(2,top-18),4,18);cx.fillStyle='rgb(255,250,210)';cx.fillRect(tx-10,Math.max(2,top-20),20,5); }
+    } else {
+      const neon = rng.choice([[240,46,150],[40,236,208],[255,220,60],[170,90,255]]);
+      if (rng.rand()<0.75) { cx.fillStyle=rgb(neon);cx.fillRect(x,top,bw-2,2); }
+      if (rng.rand()<0.35 && bw>34) { cx.fillStyle=rgb(neon);cx.fillRect(x+bw/2-1,Math.max(0,top-10),2,10); }
+      for(let wy=top+8;wy<hmax-6;wy+=8) for(let wx=x+6;wx<x+bw-8;wx+=7) if(rng.rand()<0.5) { cx.fillStyle=rgb(rng.rand()<0.3?neon:[240,230,180]);cx.fillRect(wx,wy,3,4); }
+    }
+    x += bw;
+  }
+  return c;
+}
+
+function makeCanopy(rng, w, h, tops, wall) {
+  const c = makeCanvas(w,h), cx = c.getContext('2d');
+  let x=0;
+  while(x<w) {
+    const run=rng.randint(3,8), yt=rng.randint(2,16);
+    for(let dx=0;dx<run && x+dx<w;dx++) for(let y=yt;y<h;y++) {
+      const d=y-yt, col=d<4?tops[0]:d<10?tops[1]:d<16?tops[2]:wall;
+      cx.fillStyle=rgb(col);cx.fillRect(x+dx,y,1,1);
+    }
+    x+=run;
+  }
+  return c;
+}
+
+function makeCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  return c;
+}
+
+function textDraw(ctx, s, x, y, col = WHITE, sc = 2, sh = null, al = "l") {
+  s = String(s).toUpperCase();
+  const w = s.length * 4 * sc;
+  if (al === "c") x -= (w / 2) | 0;
+  else if (al === "r") x -= w;
+  if (sh) {
+    ctx.fillStyle = rgb(sh);
+    for (let i = 0; i < s.length; i++) {
+      const gl = FONT[s[i]] || FONT[' '];
+      const bx = x + i * 4 * sc + sc;
+      for (let ry = 0; ry < 5; ry++) {
+        for (let rx = 0; rx < 3; rx++) {
+          if (gl[ry][rx] === '#') ctx.fillRect(bx + rx * sc, y + ry * sc + sc, sc, sc);
+        }
+      }
+    }
+  }
+  ctx.fillStyle = rgb(col);
+  for (let i = 0; i < s.length; i++) {
+    const gl = FONT[s[i]] || FONT[' '];
+    const bx = x + i * 4 * sc;
+    for (let ry = 0; ry < 5; ry++) {
+      for (let rx = 0; rx < 3; rx++) {
+        if (gl[ry][rx] === '#') ctx.fillRect(bx + rx * sc, y + ry * sc, sc, sc);
+      }
+    }
+  }
+}
+
+function panel(ctx, x1, y1, x2, y2, r = 8, fill = NAVY, border = CYAN, alpha = 1) {
+  const w = x2 - x1, h = y2 - y1;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x1, y1, w, h, r);
+  ctx.fillStyle = rgb(fill, alpha);
+  ctx.fill();
+  if (border) {
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = rgb(border, alpha);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function barra(ctx, x, y, w, h, f, col, bg = [20, 14, 42]) {
+  f = clamp(f, 0, 1);
+  ctx.fillStyle = rgb(bg);
+  ctx.fillRect(x, y, w, h);
+  if (f > 0) {
+    ctx.fillStyle = rgb(col);
+    ctx.fillRect(x, y, Math.max(1, (w * f) | 0), h);
+  }
+  ctx.strokeStyle = "rgba(255,255,255,0.6)";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+}
+
+// ==============================================================================
+// STORAGE (RECORDS & NOMBRE PILOTO)
+// ==============================================================================
+const STORE_KEY = "pixel_rush_gp_records_v1";
+function cargarRecords() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch (e) { return {}; }
+}
+function guardarRecordsObj(recs) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(recs)); } catch (e) {}
+}
+function guardarRecord(mapaKey, tiempo) {
+  if (tiempo == null) return false;
+  const recs = cargarRecords();
+  const prev = recs[mapaKey];
+  if (prev == null || tiempo < prev) {
+    recs[mapaKey] = Math.round(tiempo * 1000) / 1000;
+    guardarRecordsObj(recs);
+    return true;
+  }
+  return false;
+}
+function guardarTrofeoCopa(copaKey, lugar) {
+  const recs = cargarRecords();
+  const tr = recs._trofeos || {};
+  const prev = tr[copaKey];
+  if (prev == null || lugar < prev) {
+    tr[copaKey] = lugar;
+    recs._trofeos = tr;
+    guardarRecordsObj(recs);
+    return true;
+  }
+  return false;
+}
+function cargarNombrePiloto() {
+  const recs = cargarRecords();
+  return recs._piloto || "";
+}
+function guardarNombrePiloto(nom) {
+  const recs = cargarRecords();
+  recs._piloto = (nom || "PILOTO").slice(0, 12);
+  guardarRecordsObj(recs);
+}
+
+// ==============================================================================
+// LOGOS DE MARCAS DE LOS 90s + AUTOS DETALLADOS (FRONTAL Y TRASERA)
+// ==============================================================================
+function hacerLogoMarca90s(marca) {
+  const w = 52, h = 40;
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext("2d");
+  const cx = w / 2, cy = h / 2;
+
+  ctx.fillStyle = "rgb(14,18,46)";
+  ctx.beginPath(); ctx.roundRect(1, 1, w - 2, h - 2, 6); ctx.fill();
+  ctx.strokeStyle = "rgb(110,126,185)"; ctx.lineWidth = 1; ctx.stroke();
+
+  if (marca === "DODGE") {
+    ctx.fillStyle = "rgb(175,20,30)";
+    ctx.beginPath();
+    ctx.moveTo(cx-15, cy-12); ctx.lineTo(cx+15, cy-12); ctx.lineTo(cx+13, cy+3);
+    ctx.lineTo(cx, cy+14); ctx.lineTo(cx-13, cy+3); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgb(230,235,245)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "rgb(245,245,250)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx-9, cy-5); ctx.lineTo(cx-4, cy-9); ctx.lineTo(cx, cy-3);
+    ctx.lineTo(cx+4, cy-9); ctx.lineTo(cx+9, cy-5); ctx.stroke();
+    ctx.fillStyle = "rgb(235,238,245)";
+    ctx.beginPath();
+    ctx.moveTo(cx-5, cy-1); ctx.lineTo(cx+5, cy-1); ctx.lineTo(cx+3, cy+8); ctx.lineTo(cx-3, cy+8);
+    ctx.closePath(); ctx.fill();
+  } else if (marca === "CHRYSLER") {
+    ctx.fillStyle = "rgb(200,215,240)";
+    ctx.beginPath(); ctx.moveTo(cx-21, cy-4); ctx.lineTo(cx-7, cy-7); ctx.lineTo(cx-7, cy-2); ctx.lineTo(cx-18, cy+2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx+21, cy-4); ctx.lineTo(cx+7, cy-7); ctx.lineTo(cx+7, cy-2); ctx.lineTo(cx+18, cy+2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(25,70,165)";
+    ctx.beginPath(); ctx.arc(cx, cy, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgb(235,210,120)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "rgb(240,220,140)";
+    ctx.beginPath();
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI/2 + i * 2 * Math.PI / 5;
+      const px = cx + Math.cos(a) * 6, py = cy + Math.sin(a) * 6;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); ctx.fill();
+  } else if (marca === "CHEVROLET") {
+    ctx.fillStyle = "rgb(228,178,45)";
+    ctx.beginPath();
+    ctx.moveTo(cx-20, cy-4); ctx.lineTo(cx-7, cy-4); ctx.lineTo(cx-7, cy-10);
+    ctx.lineTo(cx+7, cy-10); ctx.lineTo(cx+7, cy-4); ctx.lineTo(cx+20, cy-4);
+    ctx.lineTo(cx+17, cy+4); ctx.lineTo(cx+7, cy+4); ctx.lineTo(cx+7, cy+10);
+    ctx.lineTo(cx-7, cy+10); ctx.lineTo(cx-7, cy+4); ctx.lineTo(cx-17, cy+4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgb(245,245,250)"; ctx.lineWidth = 2; ctx.stroke();
+  } else if (marca === "HONDA") {
+    ctx.fillStyle = "rgb(200,206,220)";
+    ctx.beginPath(); ctx.roundRect(cx-14, cy-12, 28, 24, 5); ctx.fill();
+    ctx.fillStyle = "rgb(24,28,50)";
+    ctx.beginPath(); ctx.roundRect(cx-11, cy-9, 22, 18, 3); ctx.fill();
+    ctx.fillStyle = "rgb(235,238,245)";
+    ctx.fillRect(cx-9, cy-7, 4, 14);
+    ctx.fillRect(cx+5, cy-7, 4, 14);
+    ctx.fillRect(cx-7, cy-1, 14, 3);
+  } else if (marca === "FORD") {
+    ctx.fillStyle = "rgb(20,70,165)";
+    ctx.beginPath(); ctx.ellipse(cx, cy, 21, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgb(225,232,245)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "rgb(255,255,255)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx-12, cy+3); ctx.lineTo(cx-8, cy-4); ctx.lineTo(cx-2, cy-4);
+    ctx.moveTo(cx-10, cy); ctx.lineTo(cx-5, cy);
+    ctx.moveTo(cx+1, cy); ctx.ellipse(cx+1, cy, 3, 3, 0, 0, Math.PI*2);
+    ctx.moveTo(cx+8, cy-4); ctx.lineTo(cx+8, cy+4);
+    ctx.stroke();
+  } else if (marca === "MAZDA") {
+    ctx.strokeStyle = "rgb(215,222,238)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 18, 13, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgb(190,200,220)";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy-9); ctx.lineTo(cx+10, cy); ctx.lineTo(cx, cy+9); ctx.lineTo(cx-10, cy);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(14,18,46)";
+    ctx.beginPath(); ctx.ellipse(cx, cy, 6, 4, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (marca === "NISSAN") {
+    ctx.strokeStyle = "rgb(218,224,236)"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgb(140,148,168)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = "rgb(18,22,48)";
+    ctx.fillRect(cx-18, cy-5, 36, 10);
+    ctx.strokeStyle = "rgb(225,230,242)"; ctx.lineWidth = 2;
+    ctx.strokeRect(cx-18, cy-5, 36, 10);
+    textDraw(ctx, "NISSAN", cx, cy - 2, [242,245,252], 1, null, "c");
+  } else if (marca === "MITSUBISHI") {
+    ctx.fillStyle = "rgb(225,25,35)";
+    ctx.beginPath(); ctx.moveTo(cx, cy-13); ctx.lineTo(cx+5, cy-4); ctx.lineTo(cx, cy+2); ctx.lineTo(cx-5, cy-4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy+2); ctx.lineTo(cx-12, cy+2); ctx.lineTo(cx-17, cy+11); ctx.lineTo(cx-5, cy+11); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx, cy+2); ctx.lineTo(cx+12, cy+2); ctx.lineTo(cx+17, cy+11); ctx.lineTo(cx+5, cy+11); ctx.closePath(); ctx.fill();
+  } else if (marca === "VOLKSWAGEN") {
+    ctx.fillStyle = "rgb(22,72,160)";
+    ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgb(230,236,248)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgb(245,248,255)"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx-6, cy-10); ctx.lineTo(cx, cy-1); ctx.lineTo(cx+6, cy-10);
+    ctx.moveTo(cx-9, cy-2); ctx.lineTo(cx-4, cy+9); ctx.lineTo(cx, cy+1); ctx.lineTo(cx+4, cy+9); ctx.lineTo(cx+9, cy-2);
+    ctx.stroke();
+  }
+  return c;
+}
+
+function hacerAutoDetallado(car, vista = "trasera", overridePal = null) {
+  const pal = (overridePal && PAL[overridePal]) ? PAL[overridePal] : car.colores;
+  const [body, hi, lo] = pal;
+  const W2 = 240, H2 = 160;
+  const s = makeCanvas(W2, H2);
+  const ctx = s.getContext("2d");
+  const sil = car.silueta || "sedan";
+  const SILVER = [212, 218, 232];
+
+  const rectR = (x, y, w, h, col, r = 0) => {
+    ctx.fillStyle = rgb(col);
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+  };
+  const poly = (pts, col, border = null) => {
+    ctx.fillStyle = rgb(col);
+    ctx.beginPath();
+    pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+    ctx.closePath(); ctx.fill();
+    if (border) { ctx.strokeStyle = rgb(border); ctx.lineWidth = 2; ctx.stroke(); }
+  };
+
+  // Sombra base
+  ctx.fillStyle = "rgba(8,8,14,0.45)";
+  ctx.beginPath(); ctx.ellipse(W2/2, 141, (W2-28)/2, 11, 0, 0, Math.PI*2); ctx.fill();
+
+  // Llantas y rines por modelo (sport, alloy5, multispoke, hubcap).
+  const drawWheel = wx => {
+    rectR(wx,110,38,42,[14,14,20],6);rectR(wx+4,114,30,34,[36,38,48],4);
+    const cx=wx+19,cy=131;
+    if(car.rin==='sport'){
+      ctx.strokeStyle='rgb(195,202,218)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.stroke();
+      for(let a=0;a<6;a++){const an=a*Math.PI/3;ctx.strokeStyle='rgb(225,232,248)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(an)*10,cy+Math.sin(an)*10);ctx.stroke();}
+    }else if(car.rin==='alloy5'){
+      ctx.fillStyle='rgb(210,218,232)';ctx.beginPath();ctx.arc(cx,cy,11,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgb(46,48,60)';ctx.beginPath();ctx.arc(cx,cy,4,0,Math.PI*2);ctx.fill();
+    }else if(car.rin==='multispoke'){
+      ctx.strokeStyle='rgb(225,230,242)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,12,0,Math.PI*2);ctx.stroke();ctx.fillStyle='rgb(158,166,184)';ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.fill();
+      for(let a=0;a<8;a++){const an=a*Math.PI/4;ctx.strokeStyle='rgb(225,230,242)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(an)*10,cy+Math.sin(an)*10);ctx.stroke();}
+    }else{
+      ctx.fillStyle='rgb(176,182,194)';ctx.beginPath();ctx.arc(cx,cy,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='rgb(78,82,96)';ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fill();
+    }
+  };
+  drawWheel(12);drawWheel(W2-50);
+
+  let rx = 56, rw = 128, ry = 34, beltY = 68;
+  if (sil === "coupe") { rx = 58; rw = 124; ry = 40; beltY = 70; }
+  else if (sil === "hatch") { rx = 50; rw = 140; ry = 28; beltY = 66; }
+  else if (["boxy","boxy_3box","boxy_lujo"].includes(sil)) { rx = 54; rw = 132; ry = 30; beltY = 66; }
+  else if (["cab_fwd","cloud_sedan","taurus_oval","lujo"].includes(sil)) { rx = 54; rw = 132; ry = 36; beltY = 68; }
+
+  // Techo y cristal
+  poly([[rx, ry], [rx+rw, ry], [rx+rw+24, beltY], [rx-24, beltY]], body);
+  ctx.fillStyle = rgb(hi); ctx.fillRect(rx+6, ry+1, rw-12, 4);
+  poly([[rx+8, ry+6], [rx+rw-8, ry+6], [rx+rw+16, beltY-2], [rx-16, beltY-2]], [28,42,68], [14,16,28]);
+  ctx.fillStyle = "rgba(170,210,255,0.4)";
+  ctx.beginPath();
+  ctx.moveTo(rx+14, ry+8); ctx.lineTo(rx+32, ry+8); ctx.lineTo(rx+10, beltY-4); ctx.lineTo(rx-4, beltY-4);
+  ctx.closePath(); ctx.fill();
+
+  // Carroceria principal
+  const bL = 22, bR = W2 - 22;
+  if (["boxy","boxy_3box","boxy_lujo"].includes(sil)) {
+    poly([[bL+8, beltY], [bR-8, beltY], [bR, 114], [bL, 114]], body);
+    ctx.fillStyle = rgb(hi); ctx.fillRect(bL+8, beltY, bR-bL-16, 8);
+  } else {
+    poly([[bL+14, beltY], [bR-14, beltY], [bR, 94], [bR-2, 118], [bL+2, 118], [bL, 94]], body);
+    poly([[bL+16, beltY], [bR-16, beltY], [bR-6, 78], [bL+6, 78]], hi);
+  }
+  ctx.fillStyle = rgb(lo); ctx.fillRect(bL+2, 102, bR-bL-4, 20);
+  ctx.fillStyle = "rgba(255,255,255,0.22)"; ctx.fillRect(bL+8, 86, bR-bL-16, 3);
+  rectR(14, 110, W2 - 28, 22, lo, sil.includes("boxy") ? 2 : 7);
+
+  // Espejos
+  rectR(18, 66, 18, 10, body, 3);
+  rectR(W2-36, 66, 18, 10, body, 3);
+
+  if (vista === "trasera") {
+    ctx.strokeStyle = rgb(lo); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(48, beltY+4); ctx.lineTo(52, 104); ctx.moveTo(W2-48, beltY+4); ctx.lineTo(W2-52, 104); ctx.stroke();
+    ctx.fillStyle = rgb(SILVER); ctx.fillRect(116, beltY+4, 8, 6);
+
+    const tr = car.trasera || "";
+    if (tr === "lightbar") {
+      rectR(22, 72, W2-44, 20, [190,26,30], 6);
+      ctx.fillStyle = "rgb(255,110,75)"; ctx.fillRect(26, 74, W2-52, 6);
+      ctx.fillStyle = "rgb(255,225,160)"; ctx.fillRect(32, 78, 28, 4); ctx.fillRect(W2-60, 78, 28, 4);
+    } else if (tr === "cirrus_bar") {
+      rectR(20, 70, W2-40, 22, [196,26,32], 6);
+      ctx.fillStyle = "rgb(255,160,95)"; ctx.fillRect(28, 74, W2-56, 4);
+      ctx.fillStyle = rgb(SILVER); ctx.fillRect(92, 78, 56, 6);
+    } else if (tr === "eclipse_2g") {
+      rectR(20, 72, W2-40, 20, [200,24,30], 8);
+      ctx.fillStyle = "rgb(255,130,80)"; ctx.fillRect(28, 76, W2-56, 6);
+      rectR(96, 76, 48, 12, [30,24,32], 4);
+    } else if (tr === "taurus_bar") {
+      ctx.fillStyle = "rgb(196,26,32)"; ctx.beginPath(); ctx.ellipse(W2/2, 82, (W2-48)/2, 12, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgb(255,140,85)"; ctx.beginPath(); ctx.ellipse(W2/2, 78, (W2-72)/2, 4, 0, 0, Math.PI*2); ctx.fill();
+    } else if (tr === "quad_round") {
+      rectR(24, 72, W2-48, 24, [28,24,34], 6);
+      for (const rx2 of [40, 68, W2-68, W2-40]) {
+        ctx.fillStyle = "rgb(226,34,34)"; ctx.beginPath(); ctx.arc(rx2, 84, 10, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "rgb(255,185,110)"; ctx.beginPath(); ctx.arc(rx2, 82, 4, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (tr === "jewel_bar") {
+      for (const lx of [22, W2-90]) {
+        rectR(lx, 72, 68, 22, [210,30,36], 6);
+        ctx.fillStyle = rgb(SILVER); ctx.fillRect(lx, 72, 68, 4);
+        ctx.fillStyle = "rgb(255,220,150)"; ctx.fillRect(lx+12, 82, 36, 6);
+      }
+    } else if (tr === "stratus_tri") {
+      for (const lx of [22, W2-86]) {
+        poly([[lx,72],[lx+64,76],[lx+56,92],[lx+4,92]], [212,34,34]);
+        ctx.fillStyle = "rgb(255,180,90)"; ctx.fillRect(lx+8, 78, 36, 6);
+      }
+    } else if (tr === "neon_round") {
+      for (const lx of [24, W2-84]) {
+        rectR(lx, 72, 60, 22, [214,34,34], 10);
+        ctx.fillStyle = "rgb(255,170,50)"; ctx.beginPath(); ctx.arc(lx + (lx < 60 ? 12 : 48), 82, 6, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (tr === "civic_ek") {
+      for (const lx of [24, W2-84]) {
+        rectR(lx, 72, 60, 12, [214,32,32], 4);
+        ctx.fillStyle = "rgb(240,242,250)"; ctx.fillRect(lx+4, 84, 52, 8);
+      }
+    } else if (tr === "accord_cd5") {
+      for (const lx of [22, W2-98]) {
+        rectR(lx, 72, 76, 20, [212,32,32], 4);
+        ctx.fillStyle = "rgb(255,175,65)"; ctx.fillRect(lx + (lx < 60 ? 4 : 56), 74, 16, 8);
+        ctx.fillStyle = "rgb(245,245,255)"; ctx.fillRect(lx + (lx < 60 ? 52 : 8), 82, 20, 8);
+      }
+    } else if (tr === "tsuru_b13") {
+      ctx.fillStyle = "rgb(36,36,44)"; ctx.fillRect(22, 72, W2-44, 20);
+      for (const lx of [22, W2-90]) {
+        ctx.fillStyle = "rgb(214,36,32)"; ctx.fillRect(lx, 72, 68, 20);
+        ctx.fillStyle = "rgb(255,175,50)"; ctx.fillRect(lx + (lx < 60 ? 4 : 48), 74, 16, 8);
+        ctx.fillStyle = "rgb(245,245,255)"; ctx.fillRect(lx + (lx < 60 ? 44 : 8), 82, 16, 8);
+      }
+    } else if (tr === "vw_a3_tail") {
+      for (const lx of [22, W2-86]) {
+        ctx.fillStyle = "rgb(44,42,52)"; ctx.fillRect(lx, 72, 64, 10);
+        ctx.fillStyle = "rgb(210,32,36)"; ctx.fillRect(lx, 82, 64, 12);
+      }
+    } else if (tr === "vw_a4_tail") {
+      for (const lx of [24, W2-80]) {
+        rectR(lx, 70, 56, 26, [212,30,36], 4);
+        ctx.fillStyle = "rgb(242,244,250)"; ctx.fillRect(lx+4, 80, 48, 6);
+      }
+    } else if (tr === "vw_b5_tail") {
+      for (const lx of [22, W2-82]) {
+        rectR(lx, 68, 60, 28, [214,32,36], 6);
+        ctx.fillStyle = "rgb(255,210,160)"; ctx.fillRect(lx+8, 78, 44, 8);
+      }
+    } else if (tr === "maxima_90s") {
+      for (const lx of [22, W2-94]) {
+        rectR(lx, 72, 72, 22, [200,28,34], 4);
+        ctx.fillStyle = "rgb(255,210,140)"; ctx.fillRect(lx+16, 80, 40, 6);
+      }
+    } else if (tr === "cavalier_tail") {
+      rectR(22, 72, W2-44, 20, [206,30,36], 4);
+      ctx.fillStyle = rgb(body); ctx.fillRect(92, 72, 56, 20);
+    } else if (tr === "wing_coupe") {
+      for (const lx of [22, W2-90]) {
+        poly([[lx,74],[lx+68,70],[lx+60,92],[lx+4,92]], [214,34,34]);
+        ctx.fillStyle = "rgb(255,180,90)"; ctx.fillRect(lx+8, 78, 48, 4);
+      }
+    } else if (tr === "hatch_tall") {
+      for (const lx of [20, W2-44]) {
+        rectR(lx, 34, 24, 48, [220,38,36], 4);
+        ctx.fillStyle = "rgb(255,180,90)"; ctx.fillRect(lx+4, 42, 16, 10);
+      }
+    } else {
+      for (const lx of [22, W2-98]) {
+        rectR(lx, 74, 76, 18, [214,40,30], 4);
+        ctx.fillStyle = "rgb(255,175,65)"; ctx.fillRect(lx + (lx < 60 ? 4 : 52), 76, 20, 8);
+        ctx.fillStyle = "rgb(245,245,255)"; ctx.fillRect(lx + (lx < 60 ? 44 : 12), 80, 20, 8);
+      }
+    }
+
+    if (car.moldura) { ctx.fillStyle = "rgb(26,26,34)"; ctx.fillRect(12, 108, W2-24, 10); }
+    else { rectR(20, 112, W2-40, 18, lo, 6); }
+
+    rectR(100, 94, 40, 20, [30,28,44], 4);
+    ctx.fillStyle = "rgb(238,240,250)"; ctx.fillRect(104, 96, 32, 14);
+    rectR(48, 124, 22, 14, [56,56,68], 4);
+    ctx.fillStyle = "rgb(165,170,190)"; ctx.fillRect(52, 126, 14, 4);
+    if (["coupe","lujo","cab_fwd","boxy_lujo"].includes(sil)) {
+      rectR(W2-70, 124, 22, 14, [56,56,68], 4);
+      ctx.fillStyle = "rgb(165,170,190)"; ctx.fillRect(W2-66, 126, 14, 4);
+    }
+    if (car.aleron) {
+      rectR(24, 46, W2-48, 10, body, 4);
+      ctx.fillStyle = rgb(hi); ctx.fillRect(28, 46, W2-56, 4);
+      ctx.fillStyle = rgb(lo); ctx.fillRect(36, 54, 10, 14); ctx.fillRect(W2-46, 54, 10, 14);
+    }
+  } else {
+    ctx.strokeStyle = rgb(lo); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(48, beltY+4); ctx.lineTo(60, 92); ctx.moveTo(W2-48, beltY+4); ctx.lineTo(W2-60, 92); ctx.stroke();
+    const fr = car.frente || "";
+    if (fr === "quad_round") {
+      for (const fx of [34, 58, W2-58, W2-34]) {
+        ctx.fillStyle = "rgb(220,235,255)"; ctx.beginPath(); ctx.arc(fx, 82, 10, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(fx, 82, 6, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (fr === "neon_oval") {
+      for (const fx of [28, W2-68]) {
+        ctx.fillStyle = "rgb(228,240,255)"; ctx.beginPath(); ctx.ellipse(fx+20, 83, 20, 11, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(fx+20, 83, 12, 7, 0, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (fr === "taurus_oval") {
+      for (const fx of [26, W2-74]) {
+        ctx.fillStyle = "rgb(230,242,255)"; ctx.beginPath(); ctx.ellipse(fx+24, 83, 24, 11, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.ellipse(fx+24, 83, 16, 7, 0, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (["boxy_80s","vw_a3","vw_a4","vw_b4_nose"].includes(fr)) {
+      for (const fx of [24, W2-72]) {
+        rectR(fx, 74, 48, 20, [230,240,255], 2);
+        ctx.fillStyle = "rgb(255,200,90)"; ctx.fillRect(fx + (fx < 60 ? 0 : 36), 76, 12, 16);
+      }
+    } else {
+      for (const fx of [24, W2-76]) {
+        poly([[fx,76],[fx+52,72],[fx+48,92],[fx+4,92]], [225,238,255]);
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(fx+8, 78, 32, 8);
+      }
+    }
+
+    if (fr === "dodge_cross" || fr === "dodge_slit") {
+      rectR(84, 74, 72, 22, [24,24,34], 6);
+      ctx.fillStyle = rgb(hi); ctx.fillRect(84, 82, 72, 6); ctx.fillRect(116, 74, 8, 22);
+    } else if (fr === "chrysler_wing" || fr === "chrysler_300m") {
+      rectR(80, 74, 80, 22, [28,30,42], 8);
+      ctx.strokeStyle = rgb(SILVER); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(84,80); ctx.lineTo(156,80); ctx.stroke();
+      ctx.fillStyle = rgb(GOLD); ctx.beginPath(); ctx.arc(120, 82, 6, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "chevy_bar") {
+      rectR(80, 76, 80, 20, [24,24,34], 4);
+      ctx.fillStyle = rgb(body); ctx.fillRect(80, 82, 80, 8);
+      ctx.fillStyle = rgb(GOLD); ctx.fillRect(110, 80, 20, 12);
+    } else if (["ford_oval","ford_focus","taurus_oval","ford_crown"].includes(fr)) {
+      ctx.fillStyle = "rgb(24,28,42)"; ctx.beginPath(); ctx.ellipse(120, 85, 34, 11, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgb(24,72,168)"; ctx.beginPath(); ctx.ellipse(120, 85, 12, 7, 0, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "mazda_v") {
+      poly([[84,74],[156,74],[144,96],[96,96]], [26,28,38]);
+      ctx.fillStyle = rgb(SILVER); ctx.beginPath(); ctx.arc(120, 84, 6, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "nissan_slit") {
+      rectR(84, 76, 72, 18, [28,30,40], 4);
+      ctx.strokeStyle = rgb(SILVER); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(88,84); ctx.lineTo(152,84); ctx.stroke();
+      ctx.fillStyle = rgb(SILVER); ctx.beginPath(); ctx.arc(120, 84, 6, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "mitsu_smile" || fr === "mitsu_evo") {
+      rectR(92, 76, 56, 14, [22,22,30], 4);
+      poly([[120,76],[126,84],[114,84]], RED);
+    } else if (fr === "vw_a3" || fr === "vw_a4") {
+      rectR(80, 74, 80, 20, [26,28,38], 4);
+      ctx.strokeStyle = fr === "vw_a4" ? rgb(SILVER) : "rgb(64,68,82)"; ctx.lineWidth = 2;
+      for (const gy of [78, 84, 90]) { ctx.beginPath(); ctx.moveTo(84,gy); ctx.lineTo(156,gy); ctx.stroke(); }
+      ctx.fillStyle = rgb(SILVER); ctx.beginPath(); ctx.arc(120, 84, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgb(20,60,146)"; ctx.beginPath(); ctx.arc(120, 84, 6, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "vw_b4_nose") {
+      ctx.fillStyle = rgb(SILVER); ctx.beginPath(); ctx.arc(120, 84, 10, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "rgb(20,60,146)"; ctx.beginPath(); ctx.arc(120, 84, 6, 0, Math.PI*2); ctx.fill();
+    } else if (fr === "boxy_80s") {
+      ctx.fillStyle = "rgb(34,36,44)"; ctx.fillRect(76, 76, 88, 18);
+      ctx.strokeStyle = "rgb(84,88,100)"; ctx.lineWidth = 2;
+      for (const gy of [80, 86, 92]) { ctx.beginPath(); ctx.moveTo(80,gy); ctx.lineTo(156,gy); ctx.stroke(); }
+    } else {
+      rectR(86, 76, 68, 16, [26,28,38], 4);
+      ctx.fillStyle = rgb(SILVER); ctx.fillRect(114, 78, 12, 12);
+    }
+
+    if (car.moldura) { ctx.fillStyle = "rgb(24,24,32)"; ctx.fillRect(12, 106, W2-24, 10); }
+    rectR(48, 106, W2-96, 18, [18,18,28], 6);
+    rectR(28, 110, 16, 10, [255,228,140], 2);
+    rectR(W2-44, 110, 16, 10, [255,228,140], 2);
+  }
+
+  const out = makeCanvas(120, 80);
+  const octx = out.getContext("2d");
+  octx.imageSmoothingEnabled = true;
+  octx.drawImage(s, 0, 0, 120, 80);
+  return out;
+}
+
+function inclinar(img, k) {
+  const w = img.width, h = img.height, m = 12;
+  const c = makeCanvas(w + m * 2, h);
+  const ctx = c.getContext("2d");
+  for (let y = 0; y < h; y++) {
+    const off = Math.round((y - h / 2) / h * k * 2) + m;
+    ctx.drawImage(img, 0, y, w, 1, off, y, w, 1);
+  }
+  return c;
+}
+
+// ==============================================================================
+// AUDIO SINTETIZADO (WEB AUDIO API)
+// ==============================================================================
+class AudioMotor {
+  constructor() {
+    this.ctx = null;
+    this.mute = false;
+    this.actual = null;
+    this.tempo = 1.0;
+    this.cache = {};
+    this.srcNode = null;
+    this.musGain = null;
+    this.engOsc = null;
+    this.engGain = null;
+  }
+  desbloquear() {
+    try {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume();
+    } catch (e) {}
+  }
+  _generarPista(key, tempo) {
+    const ck = key + "_" + tempo.toFixed(2);
+    if (this.cache[ck]) return this.cache[ck];
+    const cfg = PISTAS_MUSICA[key];
+    if (!cfg || !this.ctx) return null;
+    const sr = 22050;
+    const stepSec = (cfg.step_ms / 1000.0) / tempo;
+    const nSteps = cfg.lead.length;
+    const totalSamples = Math.max(1, Math.floor(sr * stepSec * nSteps));
+    const abuf = this.ctx.createBuffer(1, totalSamples, sr);
+    const data = abuf.getChannelData(0);
+    const timbre = cfg.timbre;
+    const twoPi = 2.0 * Math.PI;
+    for (let idx = 0; idx < nSteps; idx++) {
+      const fLead = NOTAS_HZ[cfg.lead[idx]] || 0.0;
+      const fPad = NOTAS_HZ[cfg.pad[idx]] || 0.0;
+      const fBass = NOTAS_HZ[cfg.bass[idx]] || 0.0;
+      const s0 = Math.floor(idx * stepSec * sr);
+      const s1 = Math.min(totalSamples, Math.floor((idx + 1) * stepSec * sr));
+      const dur = Math.max(1, s1 - s0);
+      const hitKick = (idx % 4 === 0);
+      const hitHat = (idx % 2 === 1);
+      const atkDen = Math.max(1, Math.floor(sr * 0.015));
+      const kickDen = sr * 0.042;
+      const hatDen = sr * 0.016;
+      for (let i = 0; i < dur; i++) {
+        const t = i / sr;
+        const rel = i / dur;
+        const atk = Math.min(1.0, i / atkDen);
+        const envL = atk * Math.exp(-rel * 1.25);
+        const envP = atk * (1.0 - rel * 0.30);
+        const envB = atk * Math.exp(-rel * 1.7);
+        let val = 0.0;
+        if (fLead > 0.0) {
+          let wl = 0.0;
+          if (timbre === "bell") {
+            wl = Math.sin(twoPi * fLead * t) * 0.72 + Math.sin(twoPi * fLead * 2.0 * t) * 0.22 * Math.exp(-rel * 2.8);
+          } else if (timbre === "bright") {
+            const ph = (fLead * t) % 1.0;
+            wl = 0.68 * Math.sin(twoPi * fLead * t) + 0.32 * (4.0 * Math.abs(ph - 0.5) - 1.0);
+          } else if (timbre === "warm") {
+            wl = 0.76 * Math.sin(twoPi * fLead * t) + 0.24 * Math.sin(twoPi * (fLead * 0.5) * t);
+          } else {
+            wl = 0.55 * Math.sin(twoPi * fLead * t) + 0.30 * Math.sin(twoPi * (fLead * 1.003) * t) + 0.15 * Math.sin(twoPi * (fLead * 2.0) * t);
+          }
+          val += wl * 0.23 * envL;
+        }
+        if (fPad > 0.0) {
+          const php = (fPad * t) % 1.0;
+          val += (0.65 * Math.sin(twoPi * fPad * t) + 0.35 * (4.0 * Math.abs(php - 0.5) - 1.0)) * 0.11 * envP;
+        }
+        if (fBass > 0.0) {
+          val += (0.82 * Math.sin(twoPi * fBass * t) + 0.18 * Math.sin(twoPi * (fBass * 2.0) * t)) * 0.24 * envB;
+        }
+        if (hitKick && i < kickDen) {
+          const ed = 1.0 - (i / kickDen);
+          val += Math.sin(twoPi * (90.0 * ed + 38.0) * t) * 0.14 * Math.pow(ed, 1.5);
+        } else if (hitHat && i < hatDen) {
+          const ed = 1.0 - (i / hatDen);
+          val += (Math.random() * 2.0 - 1.0) * 0.04 * (ed * ed);
+        }
+        data[s0 + i] = clamp(val, -0.92, 0.92);
+      }
+    }
+    this.cache[ck] = abuf;
+    return abuf;
+  }
+  playTone(f0, f1, durMs, tipo = "sine", vol = 0.20) {
+    if (!this.ctx || this.mute) return;
+    try {
+      const sr = 22050;
+      const n = Math.max(1, Math.floor(sr * durMs / 1000.0));
+      const abuf = this.ctx.createBuffer(1, n, sr);
+      const data = abuf.getChannelData(0);
+      let ph = 0.0;
+      const twoPi = 2.0 * Math.PI;
+      for (let i = 0; i < n; i++) {
+        const t = i / n;
+        const f = lerp(f0, f1, t);
+        ph = (ph + f / sr) % 1.0;
+        const env = Math.sin(Math.min(1.0, t * 8.0) * Math.PI * 0.5) * (1.0 - t * 0.85);
+        const w = tipo === "noise" ? (Math.random() * 1.4 - 0.7) : (Math.sin(twoPi * ph) + 0.3 * Math.sin(twoPi * ph * 2.0));
+        data[i] = clamp(w * vol * env, -0.95, 0.95);
+      }
+      const s = this.ctx.createBufferSource();
+      s.buffer = abuf;
+      s.connect(this.ctx.destination);
+      s.start();
+    } catch (e) {}
+  }
+  actualizarMotor(activo, speedFrac, nitroOn) {
+    if (!this.ctx || this.mute || !activo) {
+      if (this.engGain && this.ctx) {
+        try { this.engGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.04); } catch (e) {}
+      }
+      return;
+    }
+    try {
+      if (!this.engOsc) {
+        this.engOsc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = "lowpass"; flt.frequency.value = 340;
+        this.engGain = this.ctx.createGain();
+        this.engGain.gain.value = 0.0001;
+        this.engOsc.type = "sawtooth";
+        this.engOsc.connect(flt); flt.connect(this.engGain); this.engGain.connect(this.ctx.destination);
+        this.engOsc.start();
+      }
+      const freq = 52 + speedFrac * 118 + (nitroOn ? 32 : 0);
+      const vol = 0.018 + speedFrac * 0.032;
+      this.engOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+      this.engGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.05);
+    } catch (e) {}
+  }
+  fx(nombre) {
+    this.desbloquear();
+    if (this.mute) return;
+    if (nombre === "coin") this.playTone(987, 1318, 85, "sine", 0.20);
+    else if (nombre === "nitro") this.playTone(240, 780, 240, "sine", 0.22);
+    else if (nombre === "choque") this.playTone(160, 48, 220, "noise", 0.28);
+    else if (nombre === "drift") this.playTone(360, 290, 110, "noise", 0.10);
+    else if (nombre === "turbo") this.playTone(523, 1046, 190, "sine", 0.22);
+    else if (nombre === "beep") this.playTone(587, 587, 150, "sine", 0.22);
+    else if (nombre === "go") this.playTone(880, 1175, 360, "sine", 0.25);
+    else if (nombre === "bocina") this.playTone(440, 415, 160, "sine", 0.22);
+  }
+  tocar(key, tempo = 1.0) {
+    tempo = Math.round(tempo * 100) / 100;
+    if (this.mute) { this.detener(); return; }
+    if (!this.ctx || this.ctx.state !== "running") return;
+    if (this.actual === key && Math.abs(this.tempo - tempo) < 0.01 && this.srcNode) return;
+    const abuf = this._generarPista(key, tempo);
+    if (!abuf) return;
+    try {
+      if (this.srcNode) { try { this.srcNode.stop(); } catch (e) {} this.srcNode = null; }
+      if (!this.musGain) {
+        this.musGain = this.ctx.createGain();
+        this.musGain.gain.value = 0.50;
+        this.musGain.connect(this.ctx.destination);
+      }
+      const s = this.ctx.createBufferSource();
+      s.buffer = abuf;
+      s.loop = true;
+      s.connect(this.musGain);
+      s.start();
+      this.srcNode = s;
+      this.actual = key;
+      this.tempo = tempo;
+    } catch (e) {}
+  }
+  detener() {
+    if (this.srcNode) { try { this.srcNode.stop(); } catch (e) {} this.srcNode = null; }
+    this.actual = null;
+    this.actualizarMotor(false, 0, false);
+  }
+  alternarMute() {
+    this.mute = !this.mute;
+    if (this.mute) this.detener();
+    return this.mute;
+  }
+}
+
+// ==============================================================================
+// SPRITES DEL ESCENARIO Y TEMAS
+// ==============================================================================
+function makeSimpleSprite(w, h, drawFn) {
+  const c = makeCanvas(w, h);
+  drawFn(c.getContext("2d"), w, h);
+  return c;
+}
+
+function construirComunes() {
+  const cm = {};
+  cm.cono = makeSimpleSprite(20, 28, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(255,110,20)";
+    ctx.beginPath(); ctx.moveTo(w/2, 0); ctx.lineTo(w-2, h-6); ctx.lineTo(2, h-6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(250,250,250)"; ctx.fillRect(5, 10, w-10, 4);
+    ctx.fillStyle = "rgb(50,50,62)"; ctx.fillRect(0, h-6, w, 6);
+  });
+  cm.barril = makeSimpleSprite(28, 32, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(210,36,40)"; ctx.beginPath(); ctx.roundRect(2, 0, w-4, h-2, 4); ctx.fill();
+    ctx.fillStyle = "rgb(250,220,40)"; ctx.fillRect(2, 20, w-4, 4);
+    ctx.fillStyle = "rgb(30,30,40)"; ctx.fillRect(2, 6, w-4, 2); ctx.fillRect(2, 14, w-4, 2);
+  });
+  cm.moneda = makeSimpleSprite(24, 24, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(210,150,15)"; ctx.beginPath(); ctx.arc(w/2, h/2, 11, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgb(255,206,40)"; ctx.beginPath(); ctx.arc(w/2, h/2, 9, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgb(190,130,10)"; ctx.fillRect(w/2-1, 6, 2, 12);
+  });
+  cm.nitro = makeSimpleSprite(20, 36, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(35,115,245)"; ctx.beginPath(); ctx.roundRect(2, 6, w-4, h-8, 5); ctx.fill();
+    ctx.fillStyle = "rgb(210,210,230)"; ctx.fillRect(6, 0, 8, 6);
+    ctx.fillStyle = "rgb(255,240,80)";
+    ctx.beginPath(); ctx.moveTo(12,12); ctx.lineTo(6,20); ctx.lineTo(10,20); ctx.lineTo(8,30); ctx.lineTo(16,18); ctx.lineTo(12,18); ctx.closePath(); ctx.fill();
+  });
+  cm.reparar = makeSimpleSprite(28, 28, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(45,195,90)"; ctx.beginPath(); ctx.roundRect(0, 0, w, h, 6); ctx.fill();
+    ctx.fillStyle = "rgb(255,255,255)"; ctx.fillRect(w/2-3, 6, 6, h-12); ctx.fillRect(6, h/2-3, w-12, 6);
+  });
+  cm.cartel_r = makeSimpleSprite(56, 64, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(90,94,116)"; ctx.fillRect(w/2-3, 30, 6, h-30);
+    ctx.fillStyle = "rgb(255,245,220)"; ctx.beginPath(); ctx.roundRect(4, 6, w-8, 28, 4); ctx.fill();
+    ctx.strokeStyle = "rgb(200,30,30)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "rgb(200,30,30)"; ctx.fillRect(14, 18, 18, 4);
+    ctx.beginPath(); ctx.moveTo(44,20); ctx.lineTo(32,13); ctx.lineTo(32,27); ctx.closePath(); ctx.fill();
+  });
+  cm.cartel_l = makeSimpleSprite(56, 64, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(90,94,116)"; ctx.fillRect(w/2-3, 30, 6, h-30);
+    ctx.fillStyle = "rgb(255,245,220)"; ctx.beginPath(); ctx.roundRect(4, 6, w-8, 28, 4); ctx.fill();
+    ctx.strokeStyle = "rgb(200,30,30)"; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = "rgb(200,30,30)"; ctx.fillRect(24, 18, 18, 4);
+    ctx.beginPath(); ctx.moveTo(12,20); ctx.lineTo(24,13); ctx.lineTo(24,27); ctx.closePath(); ctx.fill();
+  });
+  cm.arco = makeSimpleSprite(180, 120, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(220,160,30)"; ctx.fillRect(6, 0, 14, h); ctx.fillRect(w-20, 0, 14, h);
+    ctx.fillStyle = "rgb(250,200,30)"; ctx.fillRect(20, 4, w-40, 22);
+    textDraw(ctx, "ATAJO", w/2, 9, [30,20,20], 2, null, "c");
+  });
+  cm.banner = makeSimpleSprite(280, 126, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(90,90,110)"; ctx.fillRect(0, 0, 14, h); ctx.fillRect(w-14, 0, 14, h);
+    for (let cy = 0; cy < 2; cy++) for (let cx = 0; cx < (w/16)|0; cx++) {
+      ctx.fillStyle = (cx+cy)%2===0 ? "#fafafa" : "#14141e";
+      ctx.fillRect(cx*16, cy*16+4, 16, 16);
+    }
+    ctx.fillStyle = "rgb(200,30,60)"; ctx.fillRect(w/2-40, 8, 80, 24);
+    textDraw(ctx, "META", w/2, 15, WHITE, 2, null, "c");
+  });
+  cm.chev_r = makeSimpleSprite(34, 52, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(100,104,126)"; ctx.fillRect(w/2-3, 28, 6, h-28);
+    ctx.fillStyle = "rgb(24,24,42)"; ctx.beginPath(); ctx.roundRect(2, 2, w-4, 28, 3); ctx.fill();
+    ctx.strokeStyle = rgb(YELLOW); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = rgb(YELLOW); ctx.beginPath(); ctx.moveTo(10,8); ctx.lineTo(22,16); ctx.lineTo(10,24); ctx.lineTo(15,16); ctx.closePath(); ctx.fill();
+  });
+  cm.chev_l = makeSimpleSprite(34, 52, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(100,104,126)"; ctx.fillRect(w/2-3, 28, 6, h-28);
+    ctx.fillStyle = "rgb(24,24,42)"; ctx.beginPath(); ctx.roundRect(2, 2, w-4, 28, 3); ctx.fill();
+    ctx.strokeStyle = rgb(YELLOW); ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = rgb(YELLOW); ctx.beginPath(); ctx.moveTo(24,8); ctx.lineTo(12,16); ctx.lineTo(24,24); ctx.lineTo(19,16); ctx.closePath(); ctx.fill();
+  });
+  cm.autos = MODELOS_JUGADOR.map(c => hacerAutoDetallado(c, "trasera"));
+  cm.autos_front = MODELOS_JUGADOR.map(c => hacerAutoDetallado(c, "frontal"));
+  cm.jug_sprites = cm.autos.map(b => [inclinar(b, -8), b, inclinar(b, 8)]);
+  cm.logos = {};
+  MARCAS_ORDEN.forEach(m => cm.logos[m] = hacerLogoMarca90s(m));
+  return cm;
+}
+
+function crearDecorSprite(nombre, c, rng) {
+  const mkArbol = (cols, fruto = null) => makeSimpleSprite(88, 108, (ctx, w, h) => {
+    ctx.fillStyle = "rgba(10,6,24,0.52)"; ctx.beginPath(); ctx.ellipse(w/2, h-7, w*0.42, 7, 0, 0, Math.PI*2); ctx.fill();
+    const tx=w/2, base=h-44;
+    for(let y=base;y<h;y++){const tw=8+((y-base)/4|0);ctx.fillStyle='rgb(96,56,30)';ctx.fillRect(tx-tw/2,y,tw,1);ctx.fillStyle='rgb(150,92,48)';ctx.fillRect(tx-tw/2,y,3,1);ctx.fillStyle='rgb(58,32,16)';ctx.fillRect(tx+tw/2-2,y,2,1);}
+    ctx.strokeStyle='rgb(96,56,30)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tx,base+4);ctx.lineTo(tx-16,base-16);ctx.moveTo(tx,base+4);ctx.lineTo(tx+16,base-16);ctx.moveTo(tx-6,h-2);ctx.lineTo(tx-18,h-6);ctx.moveTo(tx+6,h-2);ctx.lineTo(tx+18,h-6);ctx.stroke();
+    const blobs=[];for(let i=0;i<11;i++)blobs.push([tx+rng.randint(-22,22),40+rng.randint(-18,16),rng.randint(16,24)]);
+    for(const [x,y,r] of blobs){ctx.fillStyle=rgb(cols[0]);ctx.beginPath();ctx.arc(x+2,y+3,r,0,Math.PI*2);ctx.fill();}
+    for(const [x,y,r] of blobs){ctx.fillStyle=rgb(cols[1]);ctx.beginPath();ctx.arc(x-2,y-3,Math.max(4,r-5),0,Math.PI*2);ctx.fill();}
+    for(const [x,y,r] of blobs){ctx.fillStyle=rgb(cols[2]||cols[1]);ctx.beginPath();ctx.arc(x-6,y-7,Math.max(2,r-12),0,Math.PI*2);ctx.fill();}
+    for(let i=0;i<180;i++){const x=rng.randrange(w),y=rng.randrange(base+8);ctx.fillStyle=rgb(rng.choice(cols));ctx.fillRect(x,y,2,2);}
+    if(fruto){for(let i=0;i<22;i++){const x=rng.randrange(12,w-12),y=rng.randrange(12,base);ctx.fillStyle=rgb(fruto);ctx.fillRect(x,y,3,3);ctx.fillStyle='rgb(255,220,220)';ctx.fillRect(x,y,1,1);}}
+  });
+  if (nombre === "arbol") return mkArbol([[28,88,38],[58,138,42],[112,180,52]], [206,34,56]);
+  if (nombre === "sakura") return mkArbol([[210,96,146],[242,148,186],[255,206,226]], [255,240,246]);
+  if (nombre === "arbol_o") return mkArbol([[160,56,20],[216,102,28],[244,164,44]], null);
+  if (nombre === "arbol_o2") return mkArbol([[124,28,22],[178,46,34],[224,92,48]], null);
+  if (nombre === "arbusto") return makeSimpleSprite(76, 58, (ctx,w,h) => {
+    ctx.fillStyle="rgba(8,12,12,0.42)";ctx.beginPath();ctx.ellipse(w/2,h-4,34,5,0,0,Math.PI*2);ctx.fill();
+    for(const [x,y,r,col] of [[16,34,17,[30,96,40]],[30,25,20,[70,146,50]],[48,31,18,[30,96,40]],[62,36,14,[70,146,50]]]){ctx.fillStyle=rgb(col);ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+    const flowers=[[12,30],[24,18],[39,27],[53,20],[64,34],[31,39],[48,41],[18,43]];
+    const fcols=[[214,52,84],[240,120,170],[240,220,80]];
+    for(let i=0;i<flowers.length;i++){const [x,y]=flowers[i],col=fcols[i%3];ctx.fillStyle=rgb(col);for(let a=0;a<5;a++){const ang=a*Math.PI*2/5;ctx.beginPath();ctx.arc(x+Math.cos(ang)*3,y+Math.sin(ang)*3,2.8,0,Math.PI*2);ctx.fill();}ctx.fillStyle='rgb(255,226,104)';ctx.fillRect(x-1,y-1,3,3);}
+  });
+  if (nombre === "palmera") return makeSimpleSprite(88, 124, (ctx, w, h) => {
+    ctx.fillStyle = "rgba(8,8,14,0.45)"; ctx.beginPath(); ctx.ellipse(w/2, h-6, 28, 6, 0, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = "rgb(142,96,60)"; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(w/2, h-6); ctx.lineTo(w/2+4, 34); ctx.stroke();
+    for (const a of [-145,-110,-65,-25,20,165]) {
+      const rad = a * Math.PI / 180;
+      ctx.strokeStyle = "rgb(48,144,58)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(w/2+4, 34); ctx.lineTo(w/2+4 + Math.cos(rad)*36, 34 + Math.sin(rad)*24); ctx.stroke();
+    }
+  });
+  if (nombre === "cactus" || nombre === "cactus2") {
+    const cw = nombre === "cactus2" ? 32 : 44, ch = nombre === "cactus2" ? 60 : 92;
+    return makeSimpleSprite(cw, ch, (ctx, w, h) => {
+      ctx.fillStyle = "rgb(52,134,54)"; ctx.beginPath(); ctx.roundRect(w/2-5, 10, 10, h-14, 5); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w/2-15, h*0.32, 12, 7, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w/2-15, h*0.2, 7, 16, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w/2+3, h*0.4, 12, 7, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(w/2+8, h*0.25, 7, 18, 3); ctx.fill();
+    });
+  }
+  if (nombre === "pino" || nombre === "pino2" || nombre === "pino_v") {
+    const pw = nombre === "pino2" ? 48 : 68, ph = nombre === "pino2" ? 80 : 116;
+    const nieve = nombre !== "pino_v";
+    return makeSimpleSprite(pw, ph, (ctx, w, h) => {
+      ctx.fillStyle = "rgb(74,44,34)"; ctx.fillRect(w/2-4, h-20, 8, 18);
+      for (let k = 0; k < 3; k++) {
+        const top = 8 + k*(h*0.22), half = w*0.24 + k*(w*0.1);
+        ctx.fillStyle = "rgb(34,110,78)";
+        ctx.beginPath(); ctx.moveTo(w/2, top); ctx.lineTo(w/2+half, top+h*0.28); ctx.lineTo(w/2-half, top+h*0.28); ctx.closePath(); ctx.fill();
+        if (nieve) {
+          ctx.fillStyle = "rgb(235,244,255)";
+          ctx.beginPath(); ctx.moveTo(w/2, top); ctx.lineTo(w/2+half*0.45, top+h*0.12); ctx.lineTo(w/2-half*0.45, top+h*0.12); ctx.closePath(); ctx.fill();
+        }
+      }
+    });
+  }
+  if (nombre === "sombrilla") return makeSimpleSprite(54, 64, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(200,200,210)"; ctx.fillRect(w/2-2, 16, 4, h-18);
+    ctx.fillStyle = "rgb(240,60,80)"; ctx.beginPath(); ctx.moveTo(4,24); ctx.lineTo(w/2,4); ctx.lineTo(w-4,24); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(255,255,255)"; ctx.beginPath(); ctx.moveTo(14,24); ctx.lineTo(w/2,4); ctx.lineTo(w-14,24); ctx.closePath(); ctx.fill();
+  });
+  if (nombre === "farola_c" || nombre === "farola_p") {
+    const colLuz = nombre === "farola_p" ? PINK : CYAN;
+    return makeSimpleSprite(36, 116, (ctx, w, h) => {
+      ctx.fillStyle = "rgb(60,64,90)"; ctx.fillRect(w/2-2, 18, 4, h-22); ctx.fillRect(w/2-12, 18, 24, 4);
+      ctx.fillStyle = rgb(colLuz, 0.35); ctx.beginPath(); ctx.ellipse(w/2, 22, 16, 10, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = rgb(colLuz); ctx.fillRect(w/2-12, 20, 24, 6);
+    });
+  }
+  if (nombre === "cartel_n") return makeSimpleSprite(68, 84, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(50,54,80)"; ctx.fillRect(14, 40, 6, h-42); ctx.fillRect(w-20, 40, 6, h-42);
+    ctx.fillStyle = "rgb(20,16,48)"; ctx.fillRect(4, 6, w-8, 38);
+    ctx.strokeStyle = rgb(PINK); ctx.lineWidth = 2; ctx.strokeRect(4, 6, w-8, 38);
+    textDraw(ctx, "TURBO", w/2, 20, CYAN, 2, null, "c");
+  });
+  if (nombre === "grada") return makeSimpleSprite(108, 76, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(64,70,96)"; ctx.fillRect(4, 16, w-8, h-20);
+    for (let y = 24; y < h-12; y += 10) {
+      ctx.fillStyle = "rgb(92,100,134)"; ctx.fillRect(8, y, w-16, 4);
+      for (let px = 10; px < w-12; px += 6) {
+        ctx.fillStyle = rgb([YELLOW,CYAN,PINK,WHITE,ORANGE][(px+y)%5]);
+        ctx.fillRect(px, y-3, 3, 3);
+      }
+    }
+  });
+  if (nombre === "muneco") return makeSimpleSprite(36, 56, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(240,248,255)";
+    ctx.beginPath(); ctx.arc(w/2, h-14, 12, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w/2, h-30, 9, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(w/2, h-42, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "rgb(200,40,60)"; ctx.fillRect(w/2-10, h-32, 20, 4);
+  });
+  if (nombre === "hielo") return makeSimpleSprite(44, 52, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(140,204,248)"; ctx.beginPath(); ctx.moveTo(4,h); ctx.lineTo(14,10); ctx.lineTo(24,h); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(190,230,255)"; ctx.beginPath(); ctx.moveTo(16,h); ctx.lineTo(26,2); ctx.lineTo(38,h); ctx.closePath(); ctx.fill();
+  });
+  if (nombre === "roca_lava") return makeSimpleSprite(68, 52, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(52,38,44)"; ctx.beginPath(); ctx.moveTo(4,h-4); ctx.lineTo(12,h-36); ctx.lineTo(34,h-44); ctx.lineTo(56,h-32); ctx.lineTo(w-4,h-4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgb(255,110,24)"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(20,h-10); ctx.lineTo(32,h-32); ctx.lineTo(40,h-22); ctx.stroke();
+  });
+  if (nombre === "roca_s") return makeSimpleSprite(36, 24, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(42,36,46)"; ctx.beginPath(); ctx.moveTo(1,h-2); ctx.lineTo(6,10); ctx.lineTo(17,2); ctx.lineTo(29,5); ctx.lineTo(w-1,h-2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgb(82,68,76)"; ctx.beginPath(); ctx.moveTo(6,10); ctx.lineTo(17,2); ctx.lineTo(14,15); ctx.lineTo(3,19); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgb(120,104,108)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(17,3); ctx.lineTo(22,12); ctx.lineTo(30,6); ctx.stroke();
+  });
+  if (nombre === "roca") return makeSimpleSprite(56, 40, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(176,92,56)"; ctx.beginPath(); ctx.moveTo(4,h-4); ctx.lineTo(14,10); ctx.lineTo(34,6); ctx.lineTo(w-4,h-4); ctx.closePath(); ctx.fill();
+  });
+  if (nombre === "pilar") return makeSimpleSprite(24, 68, (ctx, w, h) => {
+    ctx.fillStyle = "rgb(138,142,164)"; ctx.fillRect(4, 12, w-8, h-18);
+    ctx.fillStyle = "rgb(110,110,134)"; ctx.fillRect(0, h-6, w, 6);
+  });
+  if (nombre.startsWith("flor")) {
+    const fc = nombre === "flor_r" ? [224,52,78] : (nombre === "flor_p" ? [150,74,196] : (nombre === "flor_t" ? [50,186,172] : [80,100,236]));
+    return makeSimpleSprite(32, 52, (ctx, w, h) => {
+      ctx.fillStyle="rgb(32,104,42)";ctx.fillRect(w/2-2,18,4,h-20);ctx.fillStyle="rgb(76,164,64)";ctx.fillRect(w/2+2,26,8,3);ctx.fillRect(w/2-8,34,8,3);
+      for(let a=0;a<8;a++){const ang=a*Math.PI/4;ctx.fillStyle=rgb(fc);ctx.beginPath();ctx.ellipse(w/2+Math.cos(ang)*6,14+Math.sin(ang)*6,4,5,ang,0,Math.PI*2);ctx.fill();}
+      ctx.fillStyle="rgb(255,214,64)";ctx.beginPath();ctx.arc(w/2,14,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="rgb(255,244,170)";ctx.fillRect(w/2-1,12,2,2);
+    });
+  }
+  const c0 = (c.suelo && c.suelo[0]) || [70, 120, 70];
+  return makeSimpleSprite(60, 36, (ctx, w, h) => {
+    ctx.fillStyle = rgb(c0); ctx.beginPath(); ctx.ellipse(w/2, h/2+4, w/2-4, h/2-4, 0, 0, Math.PI*2); ctx.fill();
+  });
+}
+
+class Tema {
+  constructor(key) {
+    this.c = MAPAS[key];
+    const c = this.c;
+    const rng = makePythonRng(c.semilla * 7 + 1);
+    this.nocturno = !!c.nocturno;
+    this.clima = c.clima || null;
+    this.niebla = c.niebla;
+    this.borde = c.borde;
+    this.polvo = c.polvo;
+    this.deco = c.deco;
+
+    this.sky = makeCanvas(W, HORIZON);
+    const sc = this.sky.getContext('2d');
+    const grad = sc.createLinearGradient(0,0,0,HORIZON);
+    for (let i=0;i<c.cielo.length;i++) grad.addColorStop(i/Math.max(1,c.cielo.length-1),rgb(c.cielo[i]));
+    sc.fillStyle=grad;sc.fillRect(0,0,W,HORIZON);
+
+    if (this.nocturno && this.clima !== 'lluvia') {
+      for(let i=0;i<140;i++) { const br=rng.randint(150,255), sz=rng.rand()<0.25?2:1;sc.fillStyle=`rgb(${br},${br},${Math.min(255,br+25)})`;sc.fillRect(rng.randrange(W),rng.randrange(Math.floor(HORIZON*0.78)),sz,sz); }
+    }
+    if (c.aurora) {
+      const a=makeCanvas(W,HORIZON), ac=a.getContext('2d');
+      for(let x=0;x<W;x+=4){const yy=Math.floor(28+16*Math.sin(x*0.025));ac.strokeStyle='rgba(40,240,180,0.17)';ac.lineWidth=4;ac.beginPath();ac.moveTo(x,yy);ac.lineTo(x,yy+34);ac.stroke();ac.strokeStyle='rgba(120,90,255,0.11)';ac.beginPath();ac.moveTo(x,yy+10);ac.lineTo(x,yy+44);ac.stroke();}
+      sc.drawImage(a,0,0);
+    }
+    if (c.nubes) {
+      const [nc1,nc2]=c.nubes;
+      for(let n=0;n<22;n++) {
+        const cx=rng.randint(0,W),cy=rng.randint(8,Math.floor(HORIZON*0.56)),rw=rng.randint(40,120),rh=rng.randint(7,18);
+        const cloud=makeCanvas(rw*2,rh*2), cc=cloud.getContext('2d');
+        for(let q=0;q<6;q++) {
+          const ox=rw+rng.randint(-Math.floor(rw/2),Math.floor(rw/2)),oy=rh+rng.randint(-3,4);
+          cc.fillStyle=rgb(nc2,65/255);cc.beginPath();cc.ellipse(ox-rw/3,oy-rh/3,rw/4,rh/2,0,0,Math.PI*2);cc.fill();
+          cc.fillStyle=rgb(nc1,90/255);cc.beginPath();cc.ellipse(ox-rw/3,oy-rh/2,rw/4,rh*0.36,0,0,Math.PI*2);cc.fill();
+        }
+        sc.drawImage(cloud,cx-rw,cy-rh);
+      }
+    }
+    if (c.sol) {
+      const [sx,sy,r,c1,c2]=c.sol;
+      const halo=makeCanvas(r*6,r*6), hc=halo.getContext('2d');
+      for(let k=6;k>0;k--){hc.fillStyle=rgb(c2,18/255);hc.beginPath();hc.arc(r*3,r*3,r*(1+k*0.35),0,Math.PI*2);hc.fill();}
+      sc.drawImage(halo,sx-r*3,sy-r*3);
+      sc.fillStyle=rgb(c2);sc.beginPath();sc.arc(sx,sy,r,0,Math.PI*2);sc.fill();
+      sc.fillStyle=rgb(c1);sc.beginPath();sc.arc(sx,sy-4,Math.max(1,r-8),0,Math.PI*2);sc.fill();
+      sc.fillStyle=rgb(c.cielo[c.cielo.length-2]);
+      for(let y=sy+4;y<sy+r;y+=6)sc.fillRect(sx-r,y,r*2,2);
+    }
+
+    const m=c.mont;
+    this.mont = m.skyline ? makeSkyline(rng,1280,m.h,false,m.cols) : (m.estadio ? makeSkyline(rng,1280,m.h,true,m.cols) : makeMountains(rng,1280,m.h,m));
+    this.montY = 94-m.h;
+    this.copas = makeCanopy(rng,1280,56,c.copas,c.pared);
+    this.pared = c.pared;
+
+    this.gTex = makePixelTexture(256,256,c.suelo[0],c.suelo[1],rng,0.85);
+    this.gTex1 = darkenTexture(this.gTex,0.88);
+    const roadBase = makePixelTexture(384,256,c.camino[0],c.camino[1],rng,0.8);
+    this.rTex = reflectRoadTexture(roadBase,c.cielo[c.cielo.length-1],c.reflejo_asfalto||0.2,makePythonRng(c.semilla*101+19));
+    this.rTex1 = darkenTexture(this.rTex,0.90);
+    const dirtBase = makePixelTexture(128,128,c.tierra[0],c.tierra[1],rng,0.8);
+    this.dTex = dirtBase;
+    this.gData=[this.gTex.getContext('2d').getImageData(0,0,256,256).data,this.gTex1.getContext('2d').getImageData(0,0,256,256).data];
+    this.rData=[this.rTex.getContext('2d').getImageData(0,0,384,256).data,this.rTex1.getContext('2d').getImageData(0,0,384,256).data];
+    this.dData=this.dTex.getContext('2d').getImageData(0,0,128,128).data;
+    this.rAvg=[];
+    for(let alt=0;alt<2;alt++){
+      const d=this.rData[alt];let rr=0,gg=0,bb=0,n=0;
+      for(let i=0;i<80;i++){const k=((i*7919)%(384*256))*4;rr+=d[k];gg+=d[k+1];bb+=d[k+2];n++;}
+      this.rAvg.push([Math.floor(rr/n),Math.floor(gg/n),Math.floor(bb/n)]);
+    }
+    const refl=c.reflejo_asfalto||0.2, sb=c.cielo[c.cielo.length-1];
+    this.cam0=[lerp(c.camino[0][0],sb[0],refl*0.45),lerp(c.camino[0][1],sb[1],refl*0.45),lerp(c.camino[0][2],sb[2],refl*0.45)];
+    this.cam1=[lerp(c.camino[1][0][0][0],sb[0],refl*0.35),lerp(c.camino[1][0][0][1],sb[1],refl*0.35),lerp(c.camino[1][0][0][2],sb[2],refl*0.35)];
+    this.suelo0=c.suelo[0];this.suelo1=c.suelo[1][0][0];this.tierra0=c.tierra[0];
+
+    this.spr={};
+    this.spr.roca_s=crearDecorSprite('roca_s',c,rng);
+    const needed=new Set(c.deco.map(v=>v[0]));
+    for(const name of needed)this.spr[name]=crearDecorSprite(name,c,rng);
+  }
+}
+
+// ==============================================================================
+// PISTA PSEUDO-3D
+// ==============================================================================
+function easeIn(a, b, t) { return a + (b - a) * (t * t); }
+function easeIO(a, b, t) { return a + (b - a) * (0.5 - Math.cos(t * Math.PI) / 2); }
+
+class Pista {
+  constructor(key, tema, comunes) {
+    this.key=key;this.cfg=MAPAS[key];this.th=tema;this.nombre=this.cfg.nombre;
+    this.img=Object.assign({},comunes,tema.spr);
+    const rng=makePythonRng(this.cfg.semilla);
+    this.segs=[];this.tr=[];this.parM=0;this.parC=0;this.cacheSprite=new Map();
+    for(const [n,curve,hill] of this.cfg.tramos){const ini=this.segs.length;this._camino(Math.floor(n/4),Math.floor(n/2),n-Math.floor(n/4)-Math.floor(n/2),curve,hill);this.tr.push([ini,this.segs.length,curve]);}
+    this._camino(25,25,25,0,-this._ultY()/SEG_LEN);
+    while(this.segs.length%6)this._add(0,this._ultY());
+    this.n=this.segs.length;this.largo=this.n*SEG_LEN;this.atajos=[];
+    this._atajos(rng);this._escenario(rng);this._items(rng);this._mini();
+    this.listaItems=[];
+    for(const seg of this.segs)for(const sp of seg.spr)if(['obst','coin','nitro','repair'].includes(sp.kind))this.listaItems.push(sp);
+    this.frameImage=null;this.frameData=null;
+  }
+  _ultY(){return this.segs.length?this.segs[this.segs.length-1].y2:0;}
+  _add(curve,y){
+    const i=this.segs.length;
+    this.segs.push({i,z1:i*SEG_LEN,y1:this._ultY(),y2:y,curve,alt:(Math.floor(i/3)&1),col:((Math.floor(i/3))&1),spr:[],cars:[],pad:false,fin:false,side:0,stp:0,blk:0,ap:-1,skid:null,x1:0,Y1:0,w1:0,x2:0,Y2:0,w2:0,clip:H,fog:0});
+  }
+  _camino(enter,hold,leave,curve,hill){
+    const sy=this._ultY(),ey=sy+hill*SEG_LEN,tot=enter+hold+leave;
+    for(let n=0;n<enter;n++)this._add(easeIn(0,curve,n/Math.max(1,enter)),easeIO(sy,ey,n/tot));
+    for(let n=0;n<hold;n++)this._add(curve,easeIO(sy,ey,(enter+n)/tot));
+    for(let n=0;n<leave;n++)this._add(easeIO(curve,0,n/Math.max(1,leave)),easeIO(sy,ey,(enter+hold+n)/tot));
+  }
+  _atajos(rng){
+    for(let k=0;k<this.cfg.atajos.length;k++){
+      const ti=this.cfg.atajos[k];if(ti>=this.tr.length)continue;
+      const [ini,fin,curve]=this.tr[ti],a=Math.max(30,ini-5),b=Math.min(this.n-130,Math.max(fin+5,a+110)),side=curve>0?1:-1;
+      if(b<=a+2)continue;
+      this.atajos.push([a,b,side]);
+      for(let i=a-30;i<b+14;i++){const sg=this.segs[(i+this.n)%this.n];sg.blk=side;if(i<=b)sg.ap=k;}
+      for(let i=a;i<b;i++){const sg=this.segs[i];sg.side=side;sg.stp=Math.max(0,Math.min(1,(i-a)/10,(b-i)/10));}
+      const sign=side>0?'cartel_r':'cartel_l';
+      this.segs[a-30].spr.push(this._spr(sign,'deco',side*1.22,0.34,a-30));
+      this.segs[a-14].spr.push(this._spr(sign,'deco',side*1.22,0.34,a-14));
+      this.segs[a+6].spr.push(this._spr('arco','deco',side*1.72,1.3,a+6));
+      for(let i=a+10;i<b-6;i+=14)this.segs[i].spr.push(this._spr('roca_s','obst',side*rng.uniform(1.3,2.1),0.22,i,8,0.8,0.25));
+    }
+  }
+  _spr(img,kind,off,wn,i,dmg=0,hb=0.7,colW=0.22){return {img,kind,x:off,off,wn,s:1,h_world:wn*3.1,seg:i,dmg,hb,col_w:colW,taken:false,hit:false,alive:true,phase:0};}
+  _enAtajo(i,x){for(const [a,b,side] of this.atajos)if(i>=a&&i<=b&&x*side>1.0&&x*side<2.7)return true;return false;}
+  _atajoSeg(i){for(const [a,b,side] of this.atajos)if(i>=a&&i<=b)return {a,b,lado:side};return null;}
+  _escenario(rng){
+    for(const seg of this.segs){
+      for(const lado of [-1,1])for(const [nom,tasa,o0,o1,wn,kind,hb] of this.th.deco){
+        if(rng.random()<tasa){let off=lado*rng.uniform(o0,o1);if(seg.blk===lado)off=lado*rng.uniform(3.3,5.2);
+          const sp=this._spr(nom,kind,off,wn*rng.uniform(0.85,1.2),seg.i,kind==='solid'?12:0,hb||0.7,kind==='solid'?Math.max(0.22,wn*0.38):0.18);
+          seg.spr.push(sp);
+        }
+      }
+    }
+    for(const [ini,fin,curve] of this.tr)if(Math.abs(curve)>=4){
+      const ladoExt=curve>0?-1:1,im=curve>0?'chev_r':'chev_l';
+      for(let i=Math.max(10,ini-8);i<Math.min(this.n-10,fin);i+=14)if(this.segs[i].blk===0)this.segs[i].spr.push(this._spr(im,'deco',ladoExt*1.18,0.22,i));
+    }
+    this.segs[0].fin=true;this.segs[1].fin=true;
+    this.segs[3].spr.push(this._spr('banner','deco',0,2.7,3));
+  }
+  _items(rng){
+    let i=120;
+    while(i<this.n-130){
+      const seg=this.segs[i];
+      if(rng.random()<0.042&&seg.blk===0){
+        const tipo=rng.choice(['cono','cono','barril','roca_s']);
+        const dmg={cono:4,barril:9,roca_s:12}[tipo],wn={cono:0.13,barril:0.17,roca_s:0.22}[tipo],off0=rng.uniform(-0.8,0.8),count=rng.choice([1,1,2,3]);
+        for(let g=0;g<count;g++){const ix=i+g*2;if(ix<this.n)this.segs[ix].spr.push(this._spr(tipo,'obst',clamp(off0+g*0.22,-0.9,0.9),wn,ix,dmg,0.8,0.17));}
+        i+=16;
+      } else i++;
+    }
+    for(let k=150;k<this.n-150;k+=130){if(this.segs[k].blk)continue;const lane=rng.choice([-0.55,0,0.55]);for(let j=0;j<6;j++){const ix=k+j*3;if(ix<this.n)this.segs[ix].spr.push(this._spr('moneda','coin',lane+0.12*Math.sin(j),0.13,ix,0,0.7,0.18));}}
+    for(let k=260;k<this.n-150;k+=340)this.segs[k].spr.push(this._spr('nitro','nitro',rng.uniform(-0.7,0.7),0.13,k,0,0.7,0.2));
+    for(let k=500;k<this.n-150;k+=760)this.segs[k].spr.push(this._spr('reparar','repair',rng.uniform(-0.6,0.6),0.16,k,0,0.7,0.2));
+    for(const [ini,fin,curve] of this.tr)if(curve===0&&fin-ini>=100&&ini>60&&fin<this.n-140){const m=Math.floor((ini+fin)/2);for(let j=0;j<4;j++)this.segs[m+j].pad=true;}
+    for(const [a,b,side] of this.atajos)for(let j=0;j<4;j++)if(a-12+j>=0)this.segs[a-12+j].pad=true;
+  }
+  _mini(){
+    const n=this.n;let total=this.segs.reduce((v,s)=>v+s.curve,0),K=Math.abs(total)>50?Math.PI*2/total:0,h=0,x=0,y=0;const pts=[];
+    for(const seg of this.segs){h+=seg.curve*K;x+=Math.cos(h);y+=Math.sin(h);pts.push([x,y]);}
+    const ex=pts[n-1][0],ey=pts[n-1][1];for(let i=0;i<n;i++){pts[i][0]-=ex*i/n;pts[i][1]-=ey*i/n;}
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),mw=x1-x0,mh=y1-y0,sc=56/Math.max(1e-6,Math.max(mw,mh)),ox=34-(x0+mw/2)*sc,oy=34-(y0+mh/2)*sc;
+    this.miniPts=pts.map(p=>[Math.round(p[0]*sc+ox),Math.round(p[1]*sc+oy)]);
+    this.minimap=makeCanvas(68,68);const c=this.minimap.getContext('2d');
+    c.fillStyle='rgba(36,26,68,0.88)';c.beginPath();c.roundRect(0,0,68,68,8);c.fill();c.strokeStyle='rgba(110,96,175,0.9)';c.lineWidth=2;c.stroke();
+    c.strokeStyle='rgb(150,134,210)';c.lineWidth=2;c.beginPath();for(let i=0;i<n;i+=6){const a=this.miniPts[i],b=this.miniPts[(i+6)%n];if(i===0)c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);}c.closePath();c.stroke();
+    const st=this.miniPts[0];c.fillStyle='white';c.beginPath();c.arc(st[0],st[1],3,0,Math.PI*2);c.fill();
+  }
+  reiniciar(){for(const sp of this.listaItems){sp.taken=false;sp.hit=false;sp.alive=true;}for(const seg of this.segs){seg.cars.length=0;seg.skid=null;}this.parM=this.parC=0;}
+  seg(z){let i=Math.floor(z/SEG_LEN)%this.n;if(i<0)i+=this.n;return this.segs[i];}
+  altura(z){const sg=this.seg(z);return lerp(sg.y1,sg.y2,(z%SEG_LEN)/SEG_LEN);}
+  _pixel(data,base,col){data[base]=col[0];data[base+1]=col[1];data[base+2]=col[2];data[base+3]=255;}
+  _sprite(ctx,img,sx,sy,dw,clip,fog=0){
+    if(!img)return;dw=Math.floor(dw);if(dw<3||dw>1800)return;
+    const dh=Math.max(1,Math.floor(dw*img.height/img.width)),x=Math.floor(sx-dw/2),y=Math.floor(sy)-dh;
+    if(x>=W||x+dw<=0||y>=H)return;
+    ctx.save();ctx.beginPath();ctx.rect(0,0,W,Math.max(0,clip));ctx.clip();
+    ctx.imageSmoothingEnabled=dw>24;ctx.drawImage(img,x,y,dw,dh);
+    if(fog>0.12){ctx.globalCompositeOperation='screen';ctx.globalAlpha=Math.min(0.24,fog*0.34);ctx.fillStyle=rgb(this.th.niebla);ctx.fillRect(x,y,dw,dh);}
+    ctx.restore();
+  }
+  draw(ctx,cam,playerX,speedFrac,nocturno){
+    const th=this.th,segs=this.segs,n=this.n,L=this.largo;
+    const base=this.seg(cam),bi=base.i,bpct=(cam%SEG_LEN)/SEG_LEN;
+    const pz=cam+PLAYER_Z,ps=this.seg(pz),py=lerp(ps.y1,ps.y2,(pz%SEG_LEN)/SEG_LEN),camy=py+CAM_H,camx=playerX*ROAD_W;
+    this.parM=(this.parM+base.curve*speedFrac*0.22)%1280;this.parC=(this.parC+base.curve*speedFrac*0.46)%1280;
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(th.sky,0,0);
+    const mo=((this.parM%1280)+1280)%1280;ctx.drawImage(th.mont,-mo,th.montY);ctx.drawImage(th.mont,1280-mo,th.montY);
+    const co=((this.parC%1280)+1280)%1280,cy=HORIZON-th.copas.height;ctx.drawImage(th.copas,-co,cy);ctx.drawImage(th.copas,1280-co,cy);
+
+    const gh=H-HORIZON;
+    if(!this.frameImage||this.frameImage.width!==W||this.frameImage.height!==gh){this.frameImage=ctx.createImageData(W,gh);this.frameData=this.frameImage.data;}
+    const fd=this.frameData,g0=th.gData[0],r0=th.rData[0],wall=th.pared;
+    for(let y=0;y<gh;y++){
+      const row=y*W*4,ri=(Math.floor(y*0.82)&255);
+      for(let x=0;x<W;x++){const sx=((x*256/W)|0),sk=(ri*256+sx)*4,k=row+x*4;fd[k]=g0[sk];fd[k+1]=g0[sk+1];fd[k+2]=g0[sk+2];fd[k+3]=255;}
+    }
+
+    let xcurve=0,dx=-(base.curve*bpct),maxy=H;const visible=[];
+    const half=W/2;
+    for(let k=0;k<DRAW_DIST;k++){
+      const raw=bi+k,idx=raw%n,sg=segs[idx],zc=raw>=n?cam-L:cam,z1=sg.z1-zc;
+      const cx1=camx-xcurve,cx2=camx-xcurve-dx;xcurve+=dx;dx+=sg.curve;
+      if(z1<=CAM_DEPTH)continue;
+      const z2=z1+SEG_LEN,c1=CAM_DEPTH/z1,c2=CAM_DEPTH/z2;
+      const Y1=HORIZON-c1*(sg.y1-camy)*H/2,Y2=HORIZON-c2*(sg.y2-camy)*H/2;
+      if(Y2>=Y1||Y2>=maxy)continue;
+      const x1=half-c1*cx1*half,x2=half-c2*cx2*half,w1=c1*ROAD_W*half,w2=c2*ROAD_W*half;
+      sg.x1=x1;sg.Y1=Y1;sg.w1=w1;sg.x2=x2;sg.Y2=Y2;sg.w2=w2;sg.clip=maxy;
+      const fog=Math.min(0.65,Math.pow(k/DRAW_DIST,2.3)*0.65);sg.fog=fog;visible.push(sg);
+      const top=Math.max(Math.floor(Y2),0),bot=Math.min(Math.floor(Y1),maxy);
+      if(bot>top){
+        const fy=Y1-Y2,inv1=1/z1,inv2=1/z2,alt=sg.alt,gData=th.gData[alt],rData=th.rData[alt],dData=th.dData,edge=th.borde[alt];
+        for(let y=top;y<bot;y++){
+          const tt=(y+0.5-Y2)/fy,cxr=x2+(x1-x2)*tt,rw=w2+(w1-w2)*tt,zw=zc+1/(inv2+(inv1-inv2)*tt),row=(y-HORIZON)*W*4;
+          if(row<0||row>=fd.length)continue;
+          let per=Math.floor(rw*1.18/40)*40;per=clamp(per,320,960);
+          const gri=Math.floor(zw*0.0714)&255,rr=Math.floor(zw*0.05)&255;
+          const mod=((Math.trunc(cxr)%per)+per)%per,xx=mod-per;
+          for(let px=0;px<W;px++){
+            const u=((px-xx)/per*256)|0,ui=((u%256)+256)%256,src=(gri*256+ui)*4,dst=row+px*4;
+            fd[dst]=gData[src];fd[dst+1]=gData[src+1];fd[dst+2]=gData[src+2];fd[dst+3]=255;
+          }
+          if(sg.side&&sg.stp>0){
+            const ia=cxr+sg.side*rw*1.07,ib=cxr+sg.side*rw*(1.07+1.4*sg.stp),xa=Math.floor(Math.min(ia,ib)),xb=Math.floor(Math.max(ia,ib));
+            for(let px=Math.max(0,xa);px<Math.min(W,xb);px++){
+              const du=Math.floor(((px-xa)/Math.max(1,xb-xa))*128),di=((Math.floor(zw*0.08)&127)*128+du)*4,dst=row+px*4;
+              fd[dst]=dData[di];fd[dst+1]=dData[di+1];fd[dst+2]=dData[di+2];
+            }
+            const rim=sg.side<0?xa:xb-1;for(let px=Math.max(0,rim);px<Math.min(W,rim+2);px++){const dst=row+px*4;fd[dst]=70;fd[dst+1]=44;fd[dst+2]=28;}
+          }
+          const xl=Math.trunc(cxr-rw),xr=Math.trunc(cxr+rw),rum=Math.floor(rw*0.045)+1;
+          for(let px=Math.max(0,xl-rum);px<Math.min(W,xl);px++){const dst=row+px*4;fd[dst]=edge[0];fd[dst+1]=edge[1];fd[dst+2]=edge[2];}
+          for(let px=Math.max(0,xr);px<Math.min(W,xr+rum);px++){const dst=row+px*4;fd[dst]=edge[0];fd[dst+1]=edge[1];fd[dst+2]=edge[2];}
+          if(rw>=20&&xr>xl){
+            const width=xr-xl;
+            for(let px=Math.max(0,xl);px<Math.min(W,xr);px++){
+              const u=clamp(Math.floor((px-xl)*384/width),0,383),src=(rr*384+u)*4,dst=row+px*4;
+              fd[dst]=rData[src];fd[dst+1]=rData[src+1];fd[dst+2]=rData[src+2];
+            }
+            if(rw>28){const sw=Math.max(1,Math.floor(rw*0.016));for(const px0 of [xl+sw,xr-sw*2])for(let q=0;q<sw;q++){const px=px0+q;if(px>=0&&px<W){const dst=row+px*4;fd[dst]=235;fd[dst+1]=240;fd[dst+2]=250;}}}
+            if((Math.floor(zw*0.025)&1)===0&&rw>32){const lw=Math.max(2,Math.floor(rw*0.022));for(const lane of [-0.34,0.34]){const px0=Math.floor(cxr+rw*lane-lw/2);for(let q=0;q<lw;q++){const px=px0+q;if(px>=0&&px<W){const dst=row+px*4;fd[dst]=245;fd[dst+1]=248;fd[dst+2]=255;}}}}
+            if(sg.skid!==null&&rw>28){const sw=Math.max(2,Math.floor(rw*0.035));for(const off of [-0.11,0.11]){const px0=Math.floor(cxr+rw*(sg.skid+off)-sw/2);for(let q=0;q<sw;q++){const px=px0+q;if(px>=0&&px<W){const dst=row+px*4;fd[dst]=18;fd[dst+1]=16;fd[dst+2]=28;}}}}
+          } else if(xr>xl){for(let px=Math.max(0,xl);px<Math.min(W,xr);px++){const dst=row+px*4;fd[dst]=th.rAvg[alt][0];fd[dst+1]=th.rAvg[alt][1];fd[dst+2]=th.rAvg[alt][2];}}
+          if(sg.pad){const pw=Math.floor(rw*0.5),from=Math.max(0,Math.floor(cxr)-pw),to=Math.min(W,Math.floor(cxr)+pw);const col=(Math.floor(zw*0.02)%3===0)?[0,224,255]:[0,110,200];for(let px=from;px<to;px++){const dst=row+px*4;fd[dst]=col[0];fd[dst+1]=col[1];fd[dst+2]=col[2];}}
+          if(sg.fin&&xr>xl){const cw=(xr-xl)/10,q=Math.floor(zw/70);for(let j=0;j<10;j++){const col=((j+q)&1)?[250,250,250]:[20,20,30],from=Math.max(0,xl+Math.floor(j*cw)),to=Math.min(W,xl+Math.floor(j*cw)+Math.floor(cw)+1);for(let px=from;px<to;px++){const dst=row+px*4;fd[dst]=col[0];fd[dst+1]=col[1];fd[dst+2]=col[2];}}}
+          if(fog>0.03){const f=fog*0.62,fc=th.niebla;for(let px=0;px<W;px++){const dst=row+px*4;fd[dst]=fd[dst]*(1-f)+fc[0]*f;fd[dst+1]=fd[dst+1]*(1-f)+fc[1]*f;fd[dst+2]=fd[dst+2]*(1-f)+fc[2]*f;}}
+        }
+      }
+      maxy=Math.min(maxy,top);
+    }
+    ctx.putImageData(this.frameImage,0,HORIZON);
+
+    for(let v=visible.length-1;v>=0;v--){
+      const sg=visible[v];
+      for(const a of sg.cars){
+        const pct=(a.pos%SEG_LEN)/SEG_LEN,ns=segs[(sg.i+1)%n],scale1=sg.w1,scale2=sg.w2,w=scale1+(scale2-scale1)*pct,sx=sg.x1+(sg.x2-sg.x1)*pct+a.x*w,sy=sg.Y1+(sg.Y2-sg.Y1)*pct;
+        const im=this.img.autos[a.modelo];if(im)this._sprite(ctx,im,sx,sy,CAR_WN*w,sg.clip,sg.fog);
+        if(nocturno&&w>35){const dw=Math.floor(CAR_WN*w),dh=Math.max(1,Math.floor(dw*80/120)),ly=Math.floor(sy-dh*0.45),lw=Math.max(2,Math.floor(dw/6));if(ly<sg.clip){ctx.fillStyle='rgba(255,45,45,0.9)';ctx.fillRect(Math.floor(sx-dw*0.36),ly,lw,Math.max(1,Math.floor(dh/10)));ctx.fillRect(Math.floor(sx+dw*0.36-lw),ly,lw,Math.max(1,Math.floor(dh/10)));}}
+      }
+      for(const sp of sg.spr){if(sp.taken||sp.hit||sp.alive===false)continue;const im=this.img[sp.img];if(!im)continue;let dw=sp.wn*sg.w1*(sp.s||1);if(sp.kind==='coin')dw*=Math.max(0.25,Math.abs(Math.cos(performance.now()*0.005+(sp.phase||sp.seg))));this._sprite(ctx,im,sg.x1+sp.off*sg.w1,sg.Y1,dw,sg.clip,sg.fog);}
+    }
+  }
+}
+
+function ytopClamp(v) { return Math.max(HORIZON, v); }
+
+// ==============================================================================
+// CARRERA
+// ==============================================================================
+class Carrera {
+  constructor(juego, mapaKey, vueltas, dif, autoIdx, modo) {
+    this.g = juego;
+    this.mapaKey = mapaKey;
+    this.pista = juego.obtener_pista(mapaKey);
+    this.vueltas = vueltas;
+    this.dif = dif;
+    this.modo = modo;
+    this.pista.reiniciar();
+    this.largo = this.pista.largo;
+    this.meta = vueltas * this.largo;
+
+    const rng = makeSeededRng(Date.now() & 0xffff);
+    const [lo, hi] = [[0.68,0.85],[0.78,0.93],[0.86,0.99],[0.92,1.04]][dif];
+    this.autos = [];
+    this.rivales = [];
+    const numR = modo === "contrarreloj" ? 0 : NUM_AUTOS - 1;
+    for (let k = 0; k < numR; k++) {
+      let mod = rng.randrange(MODELOS_JUGADOR.length);
+      if (mod === autoIdx) mod = (mod + 1) % MODELOS_JUGADOR.length;
+      const a = {
+        esJug: false, modelo: mod,
+        pos: (numR - k) * SEG_LEN * 3.1,
+        x: ((k % 3) - 1) * 0.45,
+        vel: 0, base: MAX_SPEED * lerp(lo, hi, k / Math.max(1, numR - 1)),
+        lane: ((k % 3) - 1) * 0.45, laneT: rng.uniform(0.8, 3.0),
+        finished: false, tFinish: 0, seg: null
+      };
+      this.autos.push(a); this.rivales.push(a);
+    }
+    const mc = MODELOS_JUGADOR[autoIdx].stats;
+    this.jug = {
+      esJug: true, modelo: autoIdx, pos: 0, dist: 0, x: 0, vel: 0,
+      maxSpd: MAX_SPEED * (0.94 + mc[0] * 0.015),
+      steerK: 0.88 + mc[1] * 0.032,
+      nitroMax: 85 + mc[2] * 4, nitro: 100, nitroOn: false,
+      blind: 0.78 + mc[3] * 0.045, vida: 100, invuln: 0,
+      drift: 0, enAtajo: false, monedas: 0, steerV: 0, finished: false, tFinish: 0
+    };
+    this.autos.push(this.jug);
+
+    this.estado = "cuenta";
+    this.cuentaT = 3.0;
+    this.ultimoC = 4;
+    this.t = 0; this.tVuelta = 0; this.vuelta = 1;
+    this.mejor = null; this.nuevoRec = false;
+    this.puntos = 0; this.lugar = this.autos.length;
+    this.banner = null; this.flash = 0; this.shake = 0;
+    this.part = []; this.marcas = []; this.gotas = [];
+    const clima = this.pista.cfg.clima;
+    if (clima) {
+      const cnt = clima === "lluvia" ? 65 : 35;
+      for (let i = 0; i < cnt; i++) this.gotas.push([rng.randrange(W), rng.randrange(H), rng.uniform(1.0, 2.2)]);
+    }
+    this.g.mus.tocar(mapaKey, vueltas === 1 ? 1.28 : 1.0);
+  }
+
+  msg(txt, col = WHITE, ttl = 1.4) { this.banner = { txt, col, ttl }; }
+
+  actualizar(dt, ent) {
+    const g = this.g;
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt);
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt);
+    if (this.banner) {
+      this.banner.ttl -= dt;
+      if (this.banner.ttl <= 0) this.banner = null;
+    }
+    if (this.estado === "pausa") {
+      if (ent.p("pausa") || ent.p("atras") || ent.p("ok")) this.estado = "correr";
+      return;
+    }
+    if (this.estado === "cuenta") {
+      this.cuentaT -= dt;
+      const n = Math.max(0, Math.ceil(this.cuentaT));
+      if (n !== this.ultimoC) {
+        this.ultimoC = n;
+        if (n > 0) { this.msg(String(n), YELLOW, 0.9); g.mus.fx("beep"); }
+        else { this.msg("YA!", GREEN, 0.9); g.mus.fx("go"); this.estado = "correr"; }
+      }
+      this._ubicarRivales();
+      return;
+    }
+    if (ent.p("pausa")) { this.estado = "pausa"; return; }
+
+    this.t += dt; this.tVuelta += dt;
+    if (ent.p("claxon")) g.mus.fx("bocina");
+
+    // Actualizar partículas de clima
+    const clima = this.pista.cfg.clima;
+    if (clima) {
+      for (const gt of this.gotas) {
+        if (clima === "lluvia") { gt[0] = (gt[0] - 90 * dt + W) % W; gt[1] = (gt[1] + 420 * gt[2] * dt) % H; }
+        else if (clima === "nieve") { gt[0] = (gt[0] + Math.sin(this.t * 2 + gt[1] * 0.05) * 28 * dt + W) % W; gt[1] = (gt[1] + 65 * gt[2] * dt) % H; }
+        else { gt[0] = (gt[0] + 55 * dt) % W; gt[1] = (gt[1] + 85 * gt[2] * dt) % H; }
+      }
+    }
+
+    const p = this.jug;
+    const accel = ent.gas();
+    const freno = ent.freno();
+    const steer = ent.steer();
+    const nitroBtn = ent.nitro();
+
+    if (this.estado === "correr") {
+      if (nitroBtn && p.nitro > 4 && accel > 0.1) {
+        if (!p.nitroOn) g.mus.fx("nitro");
+        p.nitroOn = true;
+        p.nitro = Math.max(0, p.nitro - 26 * dt);
+      } else {
+        p.nitroOn = false;
+        p.nitro = Math.min(p.nitroMax, p.nitro + (p.drift ? 16 : 6.5) * dt);
+      }
+
+      const maxV = p.maxSpd * (p.nitroOn ? 1.24 : 1.0) * (p.enAtajo ? 1.08 : 1.0);
+      if (accel > 0) p.vel += ACCEL * accel * (p.nitroOn ? 1.6 : 1.0) * dt;
+      else p.vel -= DECEL * dt;
+      if (freno > 0) p.vel -= FRENO * freno * dt;
+
+      const s = this.pista.seg(p.pos);
+      const speedFrac = p.vel / MAX_SPEED;
+      const inAtajo = this.pista._enAtajo(s.i, p.x);
+      p.enAtajo = inAtajo;
+      const fuera = Math.abs(p.x) > 1.02 && !inAtajo;
+      if (fuera && p.vel > FUERA_LIM) p.vel = Math.max(FUERA_LIM, p.vel - FUERA_DECEL * dt);
+      p.vel = clamp(p.vel, 0, maxV);
+
+      const dSteer = steer * p.steerK * (0.45 + 0.55 * speedFrac) * 2.15 * dt;
+      p.x += dSteer;
+      p.x -= s.curve * CENTRIF * speedFrac * speedFrac * dt * 2.4;
+      p.x = clamp(p.x, -2.25, 2.25);
+      p.steerV = steer;
+      p.drift = (Math.abs(steer) > 0.55 && speedFrac > 0.55) ? Math.sign(steer) : 0;
+
+      if (p.drift && Math.random() < 0.35) {
+        this.part.push({ x: W/2 + (Math.random()-0.5)*36, y: 312, vx: -p.drift*70, vy: -30, ttl: 0.25, col: ORANGE });
+      }
+      if (fuera && p.vel > 800 && Math.random() < 0.45) {
+        this.part.push({ x: W/2 + (Math.random()-0.5)*50, y: 320, vx: (Math.random()-0.5)*60, vy: -45, ttl: 0.3, col: this.pista.th.polvo[0] });
+      }
+
+      const dz = p.vel * dt;
+      p.pos = (p.pos + dz) % this.largo;
+      p.dist += dz;
+      if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+
+      const v = Math.min(this.vueltas, Math.max(1, Math.floor(p.dist / this.largo) + 1));
+      if (v !== this.vuelta && p.dist > 0) {
+        if (this.mejor == null || this.tVuelta < this.mejor) {
+          this.mejor = this.tVuelta;
+          if (guardarRecord(this.mapaKey, this.tVuelta)) this.nuevoRec = true;
+        }
+        this.tVuelta = 0;
+        this.vuelta = v;
+        this.msg(v === this.vueltas ? "ULTIMA VUELTA!" : ("VUELTA " + v), YELLOW, 1.8);
+        g.mus.fx("turbo");
+      }
+
+      // Colisiones con items y rivales
+      const sNow = this.pista.seg(p.pos);
+      for (const sp of sNow.spr) {
+        if (sp.taken || sp.hit) continue;
+        if (Math.abs(p.x - sp.x) < (sp.col_w || 0.22) + PW * 0.6) {
+          if (sp.kind === "coin") { sp.taken = true; p.monedas++; this.puntos += 100; g.mus.fx("coin"); }
+          else if (sp.kind === "nitro") { sp.taken = true; p.nitro = p.nitroMax; this.puntos += 150; this.msg("NITRO FULL!", CYAN, 1.0); g.mus.fx("turbo"); }
+          else if (sp.kind === "repair") { sp.taken = true; p.vida = Math.min(100, p.vida + 35); this.msg("REPARADO!", GREEN, 1.0); g.mus.fx("coin"); }
+          else if ((sp.kind === "obst" || sp.kind === "solid") && p.invuln <= 0) {
+            sp.hit = true;
+            p.vel *= 0.42;
+            p.vida = Math.max(0, p.vida - 18 / p.blind);
+            p.invuln = 0.9;
+            this.flash = 0.25; this.shake = 0.28;
+            g.mus.fx("choque");
+            if (p.vida <= 0) {
+              p.vida = 100; p.vel = 0;
+              this.msg("AUTO REPARADO!", RED, 1.2);
+            }
+          }
+        }
+      }
+
+      // Rivales AI
+      for (const a of this.rivales) {
+        a.laneT -= dt;
+        if (a.laneT <= 0) { a.lane = (Math.random() - 0.5) * 1.35; a.laneT = 1.2 + Math.random() * 2.5; }
+        a.x = lerp(a.x, a.lane, dt * 1.4);
+        const gap = a.pos - p.dist;
+        const rb = gap > 3000 ? 0.92 : (gap < -2500 ? 1.08 : 1.0);
+        a.vel = lerp(a.vel, a.base * rb, dt * 2.0);
+        a.pos += a.vel * dt;
+        if (Math.abs((a.pos % this.largo) - p.pos) < SEG_LEN * 0.8 && Math.abs(a.x - p.x) < CAR_WN + PW * 0.55) {
+          if (p.vel > a.vel && p.invuln <= 0) {
+            p.vel *= 0.65; a.vel *= 1.15; p.invuln = 0.5;
+            p.x += (p.x < a.x ? -0.18 : 0.18);
+            this.shake = 0.16; g.mus.fx("choque");
+          }
+        }
+      }
+
+      // Lugar y meta
+      let pos = 1;
+      for (const a of this.rivales) if (a.pos > p.dist) pos++;
+      this.lugar = pos;
+
+      if (p.dist >= this.meta) {
+        p.finished = true; p.tFinish = this.t;
+        if (this.mejor == null || this.tVuelta < this.mejor) {
+          this.mejor = this.tVuelta;
+          if (guardarRecord(this.mapaKey, this.tVuelta)) this.nuevoRec = true;
+        }
+        this.puntos += Math.max(0, (11 - this.lugar) * 300) + p.monedas * 25;
+        this.estado = "llegada";
+        this.tLlegada = 2.0;
+        this.msg(this.lugar === 1 ? "1ER LUGAR!" : (ordinal(this.lugar) + " LUGAR"), GOLD, 2.5);
+        g.mus.fx("go");
+      }
+    } else if (this.estado === "llegada") {
+      this.tLlegada -= dt;
+      p.vel = Math.max(0, p.vel - DECEL * 1.5 * dt);
+      p.pos = (p.pos + p.vel * dt) % this.largo;
+      if (this.tLlegada <= 0) {
+        this.g.terminarCarrera(this);
+        return;
+      }
+    }
+
+    this._ubicarRivales();
+    const ultima = (this.vuelta === this.vueltas);
+    g.mus.tocar(this.mapaKey, ultima ? 1.28 : 1.0);
+
+    // Partículas
+    for (let i = this.part.length - 1; i >= 0; i--) {
+      const pt = this.part[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.ttl -= dt;
+      if (pt.ttl <= 0) this.part.splice(i, 1);
+    }
+  }
+
+  _ubicarRivales() {
+    for (const a of this.rivales) {
+      if (a.seg) {
+        const idx = a.seg.cars.indexOf(a);
+        if (idx >= 0) a.seg.cars.splice(idx, 1);
+      }
+      const s = this.pista.seg(a.pos);
+      s.cars.push(a);
+      a.seg = s;
+    }
+  }
+
+  draw(ctx, touchZonas) {
+    const p = this.jug;
+    const sx = this.shake > 0 ? ((Math.random() - 0.5) * 8) | 0 : 0;
+    const sy = this.shake > 0 ? ((Math.random() - 0.5) * 6) | 0 : 0;
+    ctx.save();
+    ctx.translate(sx, sy);
+    this.pista.draw(ctx, p.pos, p.x, p.vel / MAX_SPEED, this.pista.cfg.nocturno);
+
+    // Faros nocturnos
+    if (this.pista.cfg.nocturno) {
+      ctx.fillStyle = "rgba(255,248,200,0.10)";
+      ctx.beginPath(); ctx.moveTo(W/2-42, H); ctx.lineTo(W/2-190, HORIZON+20); ctx.lineTo(W/2-10, HORIZON+20); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W/2+42, H); ctx.lineTo(W/2+10, HORIZON+20); ctx.lineTo(W/2+190, HORIZON+20); ctx.closePath(); ctx.fill();
+    }
+
+    // Clima
+    const clima = this.pista.cfg.clima;
+    if (clima) {
+      for (const gt of this.gotas) {
+        if (clima === "lluvia") {
+          ctx.strokeStyle = "rgba(170,210,255,0.6)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(gt[0], gt[1]); ctx.lineTo(gt[0]-3, gt[1]+9); ctx.stroke();
+        } else if (clima === "nieve") {
+          ctx.fillStyle = "rgba(245,250,255,0.85)"; ctx.fillRect(gt[0], gt[1], 3, 3);
+        } else {
+          ctx.fillStyle = clima === "sakura" ? "rgba(255,180,215,0.85)" : "rgba(235,140,45,0.8)";
+          ctx.fillRect(gt[0], gt[1], 4, 3);
+        }
+      }
+    }
+
+    // Auto del jugador
+    const spIdx = p.steerV < -0.25 ? 0 : (p.steerV > 0.25 ? 2 : 1);
+    const jImg = this.pista.img.jug_sprites[p.modelo][spIdx];
+    const bounce = p.vel > 300 ? Math.sin(this.t * 32) * 1.5 : 0;
+    const cx = (W / 2 - jImg.width / 2) | 0;
+    const cy = (268 + bounce) | 0;
+    if (p.invuln <= 0 || ((this.t * 14) | 0) % 2 === 0) {
+      ctx.drawImage(jImg, cx, cy);
+    }
+    if (p.nitroOn) {
+      ctx.fillStyle = "rgba(40,236,255,0.85)";
+      ctx.beginPath(); ctx.ellipse(W/2 - 26, cy + 68, 8, 5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W/2 + 26, cy + 68, 8, 5, 0, 0, Math.PI*2); ctx.fill();
+    }
+
+    // Partículas
+    for (const pt of this.part) {
+      ctx.fillStyle = rgb(pt.col); ctx.fillRect(pt.x, pt.y, 4, 4);
+    }
+    ctx.restore();
+
+    if (this.flash > 0) {
+      ctx.fillStyle = `rgba(255,30,30,${this.flash * 0.8})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // HUD
+    panel(ctx, 10, 8, 180, 74, 8, NAVY, PINK, 0.88);
+    textDraw(ctx, "TIME " + fmtT(this.t), 18, 16, WHITE, 2, DK);
+    textDraw(ctx, "BEST " + fmtT(this.mejor), 18, 34, YELLOW, 2, DK);
+    textDraw(ctx, "PTS  " + this.puntos, 18, 52, CYAN, 2, DK);
+
+    panel(ctx, 518, 8, 632, 68, 8, NAVY, CYAN, 0.88);
+    textDraw(ctx, this.modo !== "contrarreloj" ? ordinal(this.lugar) : "SOLO", 575, 14, WHITE, 4, DK, "c");
+    textDraw(ctx, `LAP ${this.vuelta}/${this.vueltas}`, 575, 46, YELLOW, 2, DK, "c");
+
+    // Velocimetro y barras (arriba-centro o arriba para no estorbar touch)
+    const kmh = Math.min(999, ((p.vel * (p.enAtajo ? 1 + ATAJO_BONUS : 1) / MAX_SPEED) * 210) | 0);
+    panel(ctx, 212, 8, 428, 42, 8, NAVY, NAVY2, 0.85);
+    textDraw(ctx, kmh + " KM/H", 222, 18, WHITE, 2, DK);
+    barra(ctx, 322, 15, 94, 8, p.nitro / p.nitroMax, CYAN);
+    barra(ctx, 322, 27, 94, 8, p.vida / 100, p.vida > 35 ? GREEN : RED);
+
+    // Minimapa en esquina superior derecha debajo del marcador
+    ctx.drawImage(this.pista.minimap, 558, 74);
+    const mIdx = Math.floor((p.pos / this.largo) * this.pista.miniPts.length) % this.pista.miniPts.length;
+    const mp = this.pista.miniPts[mIdx];
+    ctx.fillStyle = "rgb(255,60,170)";
+    ctx.fillRect(558 + mp[0] - 2, 74 + mp[1] - 2, 5, 5);
+
+    if (this.banner) {
+      panel(ctx, 170, 90, 470, 128, 10, NAVY, this.banner.col, 0.9);
+      textDraw(ctx, this.banner.txt, W/2, 102, this.banner.col, 3, DK, "c");
+    }
+
+    // Controles Touch en pantalla (siempre visibles durante carrera)
+    if (this.estado !== "pausa") {
+      const btns = [
+        [12, 266, 74, 82, "<", "izq", CYAN],
+        [94, 266, 74, 82, ">", "der", CYAN],
+        [404, 294, 68, 54, "FRN", "freno", RED],
+        [478, 250, 72, 42, "N2O", "nitro", YELLOW],
+        [478, 296, 74, 52, "GAS", "gas", GREEN],
+        [558, 250, 70, 42, "CLX", "claxon", ORANGE],
+        [558, 296, 70, 52, "||", "pausa", PINK]
+      ];
+      for (const [bx, by, bw, bh, lbl, tag, col] of btns) {
+        touchZonas.push({ x: bx, y: by, w: bw, h: bh, tag });
+        panel(ctx, bx, by, bx + bw, by + bh, 10, NAVY, col, 0.55);
+        textDraw(ctx, lbl, bx + bw/2, by + bh/2 - 6, WHITE, 2, DK, "c");
+      }
+    } else {
+      ctx.fillStyle = "rgba(8,4,24,0.68)"; ctx.fillRect(0, 0, W, H);
+      panel(ctx, 180, 110, 460, 240, 12, NAVY, CYAN);
+      textDraw(ctx, "PAUSA", W/2, 132, YELLOW, 4, DK, "c");
+      touchZonas.push({ x: 210, y: 176, w: 220, h: 36, tag: "p_cont" });
+      panel(ctx, 210, 176, 430, 212, 8, [45,35,95], GREEN);
+      textDraw(ctx, "CONTINUAR", W/2, 188, WHITE, 2, DK, "c");
+      touchZonas.push({ x: 210, y: 222, w: 220, h: 36, tag: "p_salir" });
+      panel(ctx, 210, 222, 430, 258, 8, [65,20,45], RED);
+      textDraw(ctx, "SALIR AL MENU", W/2, 234, WHITE, 2, DK, "c");
+    }
+  }
+}
+
+// ==============================================================================
+// MOTOR PRINCIPAL DEL JUEGO
+// ==============================================================================
+class Juego {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext("2d");
+    this.mus = new AudioMotor();
+    this.cm = construirComunes();
+    this.pistas = {};
+    this.obtener_pista(ORDEN[0]);
+
+    this.estado = "titulo";
+    this.t = 0;
+    this.sel = 0;
+    this.mapa = 0;
+    this.autoIdx = 0;
+    this.marcaIdx = 0;
+    this.modeloSubIdx = 0;
+    this.catFoco = 0;
+    this.colorAgenciaIdx = new Array(MODELOS_JUGADOR.length).fill(0);
+    this.vistaCatalogo = "ambas";
+    this.modo = "rapida";
+    this.copaIdx = 0;
+    this.copaRonda = 0;
+    this.copaPts = 0;
+    this.vueltas = 3;
+    this.dif = 1;
+    this.carrera = null;
+
+    this.nombrePiloto = cargarNombrePiloto();
+    this.nombreBuf = this.nombrePiloto || "PILOTO";
+
+    this.trailerMapaIdx = 0;
+    this.trailerTimer = 0;
+    this.trailerAutos = [];
+    for (let i = 0; i < 6; i++) {
+      this.trailerAutos.push({
+        modelo: (i * 7) % MODELOS_JUGADOR.length,
+        pos: PLAYER_Z + 450 + i * 420,
+        x: ((i % 3) - 1) * 0.45,
+        lane: ((i % 3) - 1) * 0.45,
+        vel: 5200 + (i % 3) * 260,
+        seg: null
+      });
+    }
+
+    this.touchZonas = [];
+    this.tapsCola = [];
+    this.dedos = new Map();
+    this.mouseDown = false;
+    this.mousePos = [0, 0];
+    this.keys = new Set();
+    this.keysPrev = new Set();
+    this.touchHold = new Set();
+    this.touchPrev = new Set();
+
+    this._bindInput();
+  }
+
+  obtener_pista(key) {
+    if (!this.pistas[key]) {
+      if (Object.keys(this.pistas).length >= 3) {
+        const oldest = Object.keys(this.pistas)[0];
+        if (oldest !== key) delete this.pistas[oldest];
+      }
+      this.pistas[key] = new Pista(key, new Tema(key), this.cm);
+    }
+    return this.pistas[key];
+  }
+
+  _aplicarColorAgencia(carIdx) {
+    const [, palK] = COLORES_AGENCIA[this.colorAgenciaIdx[carIdx]];
+    const car = MODELOS_JUGADOR[carIdx];
+    const rear = hacerAutoDetallado(car, "trasera", palK);
+    const front = hacerAutoDetallado(car, "frontal", palK);
+    this.cm.autos[carIdx] = rear;
+    this.cm.autos_front[carIdx] = front;
+    this.cm.jug_sprites[carIdx] = [inclinar(rear, -8), rear, inclinar(rear, 8)];
+    for (const p of Object.values(this.pistas)) {
+      p.img.autos = this.cm.autos;
+      p.img.jug_sprites = this.cm.jug_sprites;
+    }
+  }
+
+  _clientToCanvas(cx, cy) {
+    const rect = this.canvas.getBoundingClientRect();
+    const x = ((cx - rect.left) / Math.max(1, rect.width)) * W;
+    const y = ((cy - rect.top) / Math.max(1, rect.height)) * H;
+    return [clamp(x, 0, W), clamp(y, 0, H)];
+  }
+
+  _bindInput() {
+    const cv = this.canvas;
+    cv.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      this.mus.desbloquear();
+      for (const t of e.changedTouches) {
+        const pt = this._clientToCanvas(t.clientX, t.clientY);
+        this.dedos.set(t.identifier, pt);
+        this.tapsCola.push(pt);
+      }
+    }, { passive: false });
+    cv.addEventListener("touchmove", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (this.dedos.has(t.identifier)) this.dedos.set(t.identifier, this._clientToCanvas(t.clientX, t.clientY));
+      }
+    }, { passive: false });
+    cv.addEventListener("touchend", (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) this.dedos.delete(t.identifier);
+    }, { passive: false });
+    cv.addEventListener("touchcancel", (e) => {
+      for (const t of e.changedTouches) this.dedos.delete(t.identifier);
+    });
+
+    cv.addEventListener("mousedown", (e) => {
+      this.mus.desbloquear();
+      this.mouseDown = true;
+      const pt = this._clientToCanvas(e.clientX, e.clientY);
+      this.mousePos = pt;
+      this.tapsCola.push(pt);
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (this.mouseDown) this.mousePos = this._clientToCanvas(e.clientX, e.clientY);
+    });
+    window.addEventListener("mouseup", () => { this.mouseDown = false; });
+
+    window.addEventListener("keydown", (e) => {
+      this.mus.desbloquear();
+      this.keys.add(e.code);
+      if (this.estado === "nombre") {
+        if (e.key === "Backspace") this.nombreBuf = this.nombreBuf.slice(0, -1);
+        else if (e.key.length === 1 && FONT[e.key.toUpperCase()] && this.nombreBuf.length < 12) {
+          this.nombreBuf += e.key.toUpperCase();
+        }
+      }
+      if (["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
+    });
+    window.addEventListener("keyup", (e) => { this.keys.delete(e.code); });
+  }
+
+  _consumirTap() {
+    if (!this.tapsCola.length) return null;
+    const pt = this.tapsCola.shift();
+    for (let i = this.touchZonas.length - 1; i >= 0; i--) {
+      const z = this.touchZonas[i];
+      if (pt[0] >= z.x && pt[0] <= z.x + z.w && pt[1] >= z.y && pt[1] <= z.y + z.h) {
+        return { tag: z.tag, pt, z };
+      }
+    }
+    return null;
+  }
+
+  _actualizarEntrada() {
+    const pts = Array.from(this.dedos.values());
+    if (this.mouseDown) pts.push(this.mousePos);
+    this.touchPrev = new Set(this.touchHold);
+    this.touchHold.clear();
+    if (this.estado === "carrera") {
+      for (const pt of pts) {
+        for (const z of this.touchZonas) {
+          if (pt[0] >= z.x && pt[0] <= z.x + z.w && pt[1] >= z.y && pt[1] <= z.y + z.h) {
+            this.touchHold.add(z.tag);
+          }
+        }
+      }
+    }
+    const k = this.keys, kp = this.keysPrev;
+    const jp = (code) => k.has(code) && !kp.has(code);
+    const tp = (tag) => this.touchHold.has(tag) && !this.touchPrev.has(tag);
+
+    const ent = {
+      p: (acc) => {
+        if (acc === "ok") return jp("Enter") || jp("KeyZ");
+        if (acc === "atras") return jp("Escape") || jp("KeyX");
+        if (acc === "arr") return jp("ArrowUp") || jp("KeyW");
+        if (acc === "aba") return jp("ArrowDown") || jp("KeyS");
+        if (acc === "izq") return jp("ArrowLeft") || jp("KeyA");
+        if (acc === "der") return jp("ArrowRight") || jp("KeyD");
+        if (acc === "pausa") return jp("KeyP") || jp("Escape") || tp("pausa");
+        if (acc === "claxon") return jp("KeyH") || tp("claxon");
+        if (acc === "mute") return jp("KeyM");
+        return false;
+      },
+      gas: () => (k.has("ArrowUp") || k.has("KeyW") || k.has("KeyZ") || this.touchHold.has("gas")) ? 1 : 0,
+      freno: () => (k.has("ArrowDown") || k.has("KeyS") || k.has("KeyX") || this.touchHold.has("freno")) ? 1 : 0,
+      steer: () => ((k.has("ArrowRight") || k.has("KeyD") || this.touchHold.has("der")) ? 1 : 0) -
+                   ((k.has("ArrowLeft") || k.has("KeyA") || this.touchHold.has("izq")) ? 1 : 0),
+      nitro: () => k.has("Space") || k.has("ShiftLeft") || k.has("ShiftRight") || this.touchHold.has("nitro")
+    };
+    this.keysPrev = new Set(k);
+    return ent;
+  }
+
+  iniciarCarrera() {
+    let mk, v, d;
+    if (this.modo === "campeonato") {
+      const copa = COPAS[this.copaIdx];
+      mk = copa.mapas[this.copaRonda]; v = copa.vueltas; d = copa.dif;
+    } else {
+      mk = ORDEN[this.mapa]; v = this.vueltas; d = this.dif;
+    }
+    this.carrera = new Carrera(this, mk, v, d, this.autoIdx, this.modo);
+    this.estado = "carrera";
+  }
+
+  terminarCarrera(c) {
+    if (this.modo === "campeonato") {
+      this.copaPts += Math.max(0, (11 - c.lugar) * 2);
+      if (this.copaRonda + 1 >= COPAS[this.copaIdx].mapas.length) {
+        guardarTrofeoCopa(COPAS[this.copaIdx].key, c.lugar);
+      }
+    }
+    this.estado = "resultados";
+  }
+
+  pasoTitulo(dt, ent) {
+    this.mus.tocar("menu", 1.0);
+    const tap = this._consumirTap();
+    if ((tap && tap.tag === "jugar") || ent.p("ok")) {
+      this.mus.fx("turbo");
+      this.estado = this.nombrePiloto ? "seleccion" : "nombre";
+      return;
+    }
+    this.trailerTimer += dt;
+    if (this.trailerTimer >= 4.5) {
+      this.trailerTimer = 0;
+      for (const a of this.trailerAutos) {
+        if (a.seg) { const idx = a.seg.cars.indexOf(a); if (idx >= 0) a.seg.cars.splice(idx, 1); a.seg = null; }
+      }
+      this.trailerMapaIdx = (this.trailerMapaIdx + 1) % ORDEN.length;
+      const baseOff = (this.trailerMapaIdx * 4) % MODELOS_JUGADOR.length;
+      this.trailerAutos.forEach((a, i) => { a.modelo = (baseOff + i * 4) % MODELOS_JUGADOR.length; });
+    }
+    const mk = ORDEN[this.trailerMapaIdx];
+    const P = this.obtener_pista(mk);
+    const camZ = (this.t * 5600) % P.largo;
+    for (let i = 0; i < this.trailerAutos.length; i++) {
+      const a = this.trailerAutos[i];
+      const rel = (a.pos - camZ + P.largo) % P.largo;
+      if (rel > DRAW_DIST * SEG_LEN * 0.85 || rel < PLAYER_Z) {
+        a.pos = (camZ + PLAYER_Z + 450 + i * 420) % P.largo;
+      }
+      a.pos = (a.pos + a.vel * dt) % P.largo;
+      a.x = clamp(a.lane + 0.35 * Math.sin(this.t * 1.4 + i), -0.82, 0.82);
+      if (a.seg) { const idx = a.seg.cars.indexOf(a); if (idx >= 0) a.seg.cars.splice(idx, 1); }
+      const s = P.seg(a.pos);
+      s.cars.push(a);
+      a.seg = s;
+    }
+
+    const ctx = this.ctx;
+    this.touchZonas = [];
+    P.draw(ctx, camZ, Math.sin(this.t * 0.6) * 0.25, 0.75, P.cfg.nocturno);
+
+    ctx.fillStyle = "rgba(10,6,28,0.65)"; ctx.fillRect(0, 0, W, 118);
+    textDraw(ctx, "PIXEL RUSH GP", W/2, 16, PINK, 7, [70,10,90], "c");
+    textDraw(ctx, "GRAND PRIX EDITION", W/2, 66, CYAN, 3, [10,50,70], "c");
+    textDraw(ctx, `TRAILER: ${MAPAS[mk].nombre} (${this.trailerMapaIdx+1}/20)`, W/2, 96, YELLOW, 2, DK, "c");
+
+    this.touchZonas.push({ x: 0, y: 0, w: W, h: H, tag: "jugar" });
+    if (((this.t * 2.5) | 0) % 2 === 0) {
+      textDraw(ctx, "TOCA LA PANTALLA PARA JUGAR", W/2, 240, WHITE, 2, DK, "c");
+    }
+    panel(ctx, 130, 272, 510, 322, 8, [20,24,62], NAVY2, 0.92);
+    textDraw(ctx, "MODO TACTIL ACTIVADO", W/2, 282, CYAN, 2, DK, "c");
+    textDraw(ctx, "TOCA AQUI PARA INICIAR", W/2, 302, YELLOW, 2, DK, "c");
+    panel(ctx, 90, 330, 550, 352, 6, [14,10,36], null, 0.82); textDraw(ctx, "45 AUTOS  9 MARCAS  20 MAPAS  4 NIVELES", W/2, 336, [210,220,250], 2, DK, "c");
+  }
+
+  pasoNombre(dt, ent) {
+    this.mus.tocar("menu", 1.0);
+    const teclas = [
+      "A","B","C","D","E","F","G","H","I","J",
+      "K","L","M","N","O","P","Q","R","S","T",
+      "U","V","W","X","Y","Z","0","1","2","3",
+      "4","5","6","7","8","9"," ","BORRAR","LISTO"
+    ];
+    const tap = this._consumirTap();
+    if (tap) {
+      if (tap.tag.startsWith("key_")) {
+        const k = tap.tag.slice(4);
+        if (k === "BORRAR") { this.nombreBuf = this.nombreBuf.slice(0, -1); this.mus.fx("drift"); }
+        else if (k === "LISTO") {
+          this.nombrePiloto = this.nombreBuf.trim() || "PILOTO";
+          guardarNombrePiloto(this.nombrePiloto);
+          this.mus.fx("turbo");
+          this.estado = "seleccion";
+          return;
+        } else if (this.nombreBuf.length < 12) {
+          this.nombreBuf += k; this.mus.fx("coin");
+        }
+      }
+    }
+    if (ent.p("ok")) {
+      this.nombrePiloto = this.nombreBuf.trim() || "PILOTO";
+      guardarNombrePiloto(this.nombrePiloto);
+      this.estado = "seleccion";
+      return;
+    }
+
+    const ctx = this.ctx;
+    ctx.fillStyle = "rgb(14,10,36)"; ctx.fillRect(0, 0, W, H);
+    this.touchZonas = [];
+    textDraw(ctx, "REGISTRO DE PILOTO", W/2, 18, PINK, 4, DK, "c");
+    textDraw(ctx, "ESCRIBE TU NOMBRE", W/2, 54, CYAN, 2, DK, "c");
+    panel(ctx, 140, 78, 500, 122, 8, NAVY, CYAN);
+    textDraw(ctx, this.nombreBuf + (((this.t*2)|0)%2 ? "_" : ""), W/2, 92, YELLOW, 3, DK, "c");
+
+    for (let idx = 0; idx < teclas.length; idx++) {
+      const k = teclas[idx];
+      const col = idx % 10, row = (idx / 10) | 0;
+      const bw = k.length > 1 ? 82 : 44;
+      const x = 44 + col * 55;
+      const y = 142 + row * 44;
+      const bx = k === "BORRAR" ? 429 : (k === "LISTO" ? 520 : x);
+      this.touchZonas.push({ x: bx, y, w: bw, h: 36, tag: "key_" + k });
+      panel(ctx, bx, y, bx + bw, y + 36, 6, k === "LISTO" ? [30,110,60] : (k === "BORRAR" ? [120,30,45] : NAVY), CYAN);
+      textDraw(ctx, k === " " ? "ESP" : k, bx + bw/2, y + 12, WHITE, 2, DK, "c");
+    }
+  }
+
+  pasoSeleccion(dt, ent) {
+    this.mus.tocar("menu", 1.0);
+    const modos = ["rapida", "campeonato", "contrarreloj"];
+    const tap = this._consumirTap();
+    if (tap) {
+      const tag = tap.tag;
+      if (tag.startsWith("dec_") || tag.startsWith("inc_") || tag.startsWith("row_")) {
+        const dTap = tag.startsWith("dec_") ? -1 : 1;
+        const rowI = parseInt(tag.slice(4), 10);
+        this.sel = rowI;
+        if (rowI === 0) this.modo = modos[(modos.indexOf(this.modo) + dTap + modos.length) % modos.length];
+        else if (rowI === 1) {
+          if (this.modo === "campeonato") {
+            this.copaIdx = (this.copaIdx + dTap + COPAS.length) % COPAS.length;
+            this.mapa = ORDEN.indexOf(COPAS[this.copaIdx].mapas[0]);
+          } else { this.estado = "mapas"; this.mus.fx("coin"); return; }
+        } else if (rowI === 2) {
+          const car = MODELOS_JUGADOR[this.autoIdx];
+          this.marcaIdx = MARCAS_ORDEN.indexOf(car.marca);
+          this.modeloSubIdx = MODELOS_JUGADOR.filter(c => c.marca === car.marca).indexOf(car);
+          this.estado = "catalogo"; this.mus.fx("coin"); return;
+        } else if (rowI === 3) {
+          this.nombreBuf = this.nombrePiloto || "PILOTO";
+          this.estado = "nombre"; return;
+        } else if (rowI === 4) {
+          this.vueltas = ((this.vueltas - 1 + dTap + 5) % 5) + 1;
+        } else if (rowI === 5) {
+          this.dif = (this.dif + dTap + 4) % 4;
+        } else if (rowI === 6) {
+          this.copaRonda = 0; this.copaPts = 0;
+          this.iniciarCarrera(); return;
+        }
+        this.mus.fx("coin");
+      } else if (tag === "volver_tit") {
+        this.estado = "titulo"; return;
+      } else if (tag === "mute_btn") {
+        this.mus.alternarMute();
+      }
+    }
+
+    if (ent.p("arr")) { this.sel = (this.sel + 6) % 7; this.mus.fx("coin"); }
+    if (ent.p("aba")) { this.sel = (this.sel + 1) % 7; this.mus.fx("coin"); }
+    const d = (ent.p("der") ? 1 : 0) - (ent.p("izq") ? 1 : 0);
+    if (d) {
+      if (this.sel === 0) this.modo = modos[(modos.indexOf(this.modo) + d + modos.length) % modos.length];
+      else if (this.sel === 1 && this.modo === "campeonato") this.copaIdx = (this.copaIdx + d + COPAS.length) % COPAS.length;
+      else if (this.sel === 4) this.vueltas = clamp(this.vueltas + d, 1, 5);
+      else if (this.sel === 5) this.dif = clamp(this.dif + d, 0, 3);
+      this.mus.fx("coin");
+    }
+    if (ent.p("ok")) {
+      if (this.sel === 1 && this.modo !== "campeonato") { this.estado = "mapas"; return; }
+      if (this.sel === 2) { this.estado = "catalogo"; return; }
+      if (this.sel === 3) { this.estado = "nombre"; return; }
+      this.copaRonda = 0; this.copaPts = 0; this.iniciarCarrera(); return;
+    }
+
+    const ctx = this.ctx;
+    const P = this.obtener_pista(ORDEN[this.mapa]);
+    P.draw(ctx, (this.t * 3600) % P.largo, 0, 0.5, P.cfg.nocturno);
+    ctx.fillStyle = "rgba(8,4,24,0.72)"; ctx.fillRect(0, 0, W, H);
+    this.touchZonas = [];
+
+    const mod = MODELOS_JUGADOR[this.autoIdx];
+    const recs = cargarRecords();
+    const recT = recs[ORDEN[this.mapa]];
+
+    textDraw(ctx, "PIXEL RUSH GP - MENU", W/2, 10, PINK, 4, [70,10,90], "c");
+    const modoLbl = { rapida: "CARRERA RAPIDA", campeonato: "CAMPEONATO (NIVELES)", contrarreloj: "CONTRARRELOJ" }[this.modo];
+    const mapaLbl = this.modo === "campeonato" ? COPAS[this.copaIdx].nombre : `${this.mapa + 1}/20 ${P.nombre}`;
+    const vueltasLbl = String(this.modo === "campeonato" ? COPAS[this.copaIdx].vueltas : this.vueltas);
+    const difLbl = ["FACIL","NORMAL","DIFICIL","EXTREMO"][this.modo === "campeonato" ? COPAS[this.copaIdx].dif : this.dif];
+
+    const items = [
+      ["MODO", modoLbl],
+      [this.modo === "campeonato" ? "NIVEL" : "MAPAS", mapaLbl],
+      ["AUTO Y COLOR", mod.nombre],
+      ["PILOTO", this.nombrePiloto || "PILOTO"],
+      ["VUELTAS", vueltasLbl],
+      ["DIFICULTAD", difLbl],
+      ["", "CORRER!"]
+    ];
+    for (let i = 0; i < items.length; i++) {
+      const [a, b] = items[i];
+      const y = 48 + i * 31;
+      this.touchZonas.push({ x: 20, y: y - 4, w: 386, h: 25, tag: "row_" + i });
+      if (i === this.sel) {
+        ctx.fillStyle = "rgb(70,40,130)"; ctx.fillRect(20, y - 4, 386, 25);
+        ctx.strokeStyle = rgb(CYAN); ctx.lineWidth = 2; ctx.strokeRect(20, y - 4, 386, 25);
+      }
+      if (i < 6) {
+        textDraw(ctx, a, 30, y, i === this.sel ? PINK : [200,150,220], 2, DK);
+        const esCiclo = (i === 0) || (i === 1 && this.modo === "campeonato") || ((i === 4 || i === 5) && this.modo !== "campeonato");
+        if ((i === 2 || i === 3) && i === this.sel) textDraw(ctx, `${b} [ABRIR]`, 398, y, WHITE, 2, DK, "r");
+        else if (i === 1 && this.modo !== "campeonato" && i === this.sel) textDraw(ctx, `${b} [VER 20]`, 398, y, WHITE, 2, DK, "r");
+        else if (esCiclo) {
+          const txtB = `< ${b} >`;
+          textDraw(ctx, txtB, 398, y, WHITE, 2, DK, "r");
+          const valW = txtB.length * 8;
+          this.touchZonas.push({ x: Math.max(140, 398 - valW - 8), y: y - 4, w: 34, h: 25, tag: "dec_" + i });
+          this.touchZonas.push({ x: 374, y: y - 4, w: 32, h: 25, tag: "inc_" + i });
+        } else textDraw(ctx, b, 398, y, WHITE, 2, DK, "r");
+      } else {
+        textDraw(ctx, b, 213, y - 2, i === this.sel ? YELLOW : [200,200,120], 3, DK, "c");
+      }
+    }
+
+    panel(ctx, 418, 46, 622, 258, 10, NAVY, NAVY2);
+    ctx.drawImage(this.cm.logos[mod.marca], 426, 52);
+    textDraw(ctx, mod.marca, 486, 56, GOLD, 2, DK);
+    const cAgNom = COLORES_AGENCIA[this.colorAgenciaIdx[this.autoIdx]][0];
+    textDraw(ctx, (cAgNom === "ORIGINAL" ? mod.color_txt : cAgNom).slice(0, 14), 486, 72, [180,190,225], 2, DK);
+    const imAuto = this.cm.autos[this.autoIdx];
+    ctx.drawImage(imAuto, (520 - imAuto.width / 2) | 0, 92);
+    ["VEL","GIRO","NITRO","BLIND"].forEach((sNm, idxS) => {
+      const sy = 178 + idxS * 18;
+      textDraw(ctx, sNm, 432, sy, CYAN, 2, DK);
+      barra(ctx, 504, sy, 102, 8, mod.stats[idxS] / 10.0, PINK);
+    });
+
+    if (this.modo === "campeonato") {
+      const copa = COPAS[this.copaIdx];
+      const trof = (recs._trofeos || {})[copa.key];
+      textDraw(ctx, `PISTAS: ${copa.mapas.map(m => m.slice(0,3)).join("-")} | ${trof ? "MEJOR: "+ordinal(trof) : "SIN TROFEO"}`, W/2, 276, GOLD, 2, DK, "c");
+    } else {
+      textDraw(ctx, `ATAJOS: ${P.atajos.length}  LARGO: ${P.cfg.laps_km} KM  RECORD: ${fmtT(recT)}`, W/2, 276, CYAN, 2, DK, "c");
+    }
+    this.touchZonas.push({ x: 14, y: 314, w: 110, h: 26, tag: "volver_tit" });
+    textDraw(ctx, "< TITULO", 20, 318, ORANGE, 2, DK);
+    this.touchZonas.push({ x: 530, y: 314, w: 96, h: 26, tag: "mute_btn" });
+    textDraw(ctx, this.mus.mute ? "AUDIO: OFF" : "AUDIO: ON", 578, 318, this.mus.mute ? RED : GREEN, 2, DK, "c");
+  }
+
+  pasoMapas(dt, ent) {
+    this.mus.tocar("menu", 1.0);
+    const tap = this._consumirTap();
+    if (tap) {
+      if (tap.tag.startsWith("mapa_")) {
+        this.mapa = parseInt(tap.tag.slice(5), 10);
+        this.mus.fx("coin");
+      } else if (tap.tag === "elegir" || tap.tag === "volver") {
+        this.estado = "seleccion"; this.mus.fx("turbo"); return;
+      }
+    }
+    if (ent.p("atras") || ent.p("ok")) { this.estado = "seleccion"; return; }
+    if (ent.p("der")) this.mapa = (this.mapa + 1) % 20;
+    if (ent.p("izq")) this.mapa = (this.mapa + 19) % 20;
+    if (ent.p("aba")) this.mapa = (this.mapa + 4) % 20;
+    if (ent.p("arr")) this.mapa = (this.mapa + 16) % 20;
+
+    const ctx = this.ctx;
+    ctx.fillStyle = "rgb(12,10,32)"; ctx.fillRect(0, 0, W, H);
+    this.touchZonas = [];
+    textDraw(ctx, "SELECCION DE 20 MAPAS", W/2, 10, PINK, 3, DK, "c");
+
+    for (let i = 0; i < 20; i++) {
+      const col = i % 4, row = (i / 4) | 0;
+      const x = 14 + col * 112, y = 40 + row * 54;
+      const mk = ORDEN[i], cfg = MAPAS[mk];
+      const sel = (i === this.mapa);
+      this.touchZonas.push({ x, y, w: 106, h: 48, tag: "mapa_" + i });
+      panel(ctx, x, y, x + 106, y + 48, 6, sel ? [60,35,120] : NAVY, sel ? YELLOW : NAVY2);
+      ctx.fillStyle = rgb(cfg.cielo[0]); ctx.fillRect(x + 6, y + 6, 16, 12);
+      ctx.fillStyle = rgb(cfg.suelo[0]); ctx.fillRect(x + 6, y + 18, 16, 10);
+      textDraw(ctx, String(i + 1), x + 28, y + 8, CYAN, 2, DK);
+      textDraw(ctx, cfg.nombre.slice(0, 11), x + 6, y + 32, WHITE, 1, DK);
+    }
+
+    const mkSel = ORDEN[this.mapa];
+    const P = this.obtener_pista(mkSel);
+    const rec = cargarRecords()[mkSel];
+    panel(ctx, 468, 40, 626, 308, 10, NAVY, CYAN);
+    textDraw(ctx, P.nombre.slice(0, 14), 547, 50, YELLOW, 2, DK, "c");
+    ctx.drawImage(P.minimap, 513, 76);
+    textDraw(ctx, `KM: ${P.cfg.laps_km}`, 480, 158, WHITE, 2, DK);
+    textDraw(ctx, `ATAJOS: ${P.atajos.length}`, 480, 178, CYAN, 2, DK);
+    textDraw(ctx, P.cfg.nocturno ? "NOCTURNO" : "DIURNO", 480, 198, ORANGE, 2, DK);
+    textDraw(ctx, "REC: " + fmtT(rec), 480, 218, GREEN, 2, DK);
+    this.touchZonas.push({ x: 480, y: 262, w: 134, h: 36, tag: "elegir" });
+    panel(ctx, 480, 262, 614, 298, 8, [30,115,65], GREEN);
+    textDraw(ctx, "SELECCIONAR", 547, 274, WHITE, 2, DK, "c");
+  }
+
+  pasoCatalogo(dt, ent) {
+    this.mus.tocar("catalogo", 1.0);
+    const marca = MARCAS_ORDEN[this.marcaIdx];
+    const listaMarca = MODELOS_JUGADOR.map((c, idx) => ({ c, idx })).filter(x => x.c.marca === marca);
+    const curItem = listaMarca[this.modeloSubIdx % listaMarca.length];
+    const carIdx = curItem.idx;
+    const car = curItem.c;
+
+    const tap = this._consumirTap();
+    if (tap) {
+      const tag = tap.tag;
+      if (tag.startsWith("brand_")) {
+        this.marcaIdx = parseInt(tag.slice(6), 10);
+        this.modeloSubIdx = 0; this.mus.fx("coin");
+      } else if (tag.startsWith("mod_")) {
+        this.modeloSubIdx = parseInt(tag.slice(4), 10);
+        this.autoIdx = MODELOS_JUGADOR.indexOf(MODELOS_JUGADOR.filter(c => c.marca === MARCAS_ORDEN[this.marcaIdx])[this.modeloSubIdx]);
+        this.mus.fx("coin");
+      } else if (tag.startsWith("col_")) {
+        const ci = parseInt(tag.slice(4), 10);
+        this.colorAgenciaIdx[carIdx] = ci;
+        this._aplicarColorAgencia(carIdx);
+        this.mus.fx("coin");
+      } else if (tag === "vista_btn") {
+        const vs = ["ambas", "trasera", "frontal"];
+        this.vistaCatalogo = vs[(vs.indexOf(this.vistaCatalogo) + 1) % 3];
+      } else if (tag === "elegir" || tag === "volver") {
+        this.autoIdx = carIdx;
+        this.estado = "seleccion"; this.mus.fx("turbo"); return;
+      }
+    }
+    if (ent.p("atras") || ent.p("ok")) { this.autoIdx = carIdx; this.estado = "seleccion"; return; }
+
+    const ctx = this.ctx;
+    ctx.fillStyle = "rgb(14,12,34)"; ctx.fillRect(0, 0, W, H);
+    this.touchZonas = [];
+    textDraw(ctx, "CATALOGO DE MARCAS Y COLORES", W/2, 8, PINK, 3, DK, "c");
+
+    // 9 marcas arriba
+    for (let i = 0; i < MARCAS_ORDEN.length; i++) {
+      const m = MARCAS_ORDEN[i];
+      const bx = 14 + i * 68, by = 32;
+      this.touchZonas.push({ x: bx, y: by, w: 62, h: 48, tag: "brand_" + i });
+      panel(ctx, bx, by, bx + 62, by + 48, 6, i === this.marcaIdx ? [65,35,120] : NAVY, i === this.marcaIdx ? YELLOW : NAVY2);
+      ctx.drawImage(this.cm.logos[m], bx + 5, by + 4);
+    }
+
+    // 5 modelos izquierda
+    for (let i = 0; i < listaMarca.length; i++) {
+      const item = listaMarca[i];
+      const y = 92 + i * 38;
+      const sel = (i === this.modeloSubIdx);
+      this.touchZonas.push({ x: 14, y, w: 230, h: 32, tag: "mod_" + i });
+      panel(ctx, 14, y, 244, y + 32, 6, sel ? [60,35,115] : NAVY, sel ? CYAN : NAVY2);
+      textDraw(ctx, item.c.nombre.slice(0, 20), 22, y + 8, WHITE, 2, DK);
+    }
+
+    // Vista derecha
+    panel(ctx, 256, 90, 626, 294, 10, NAVY, CYAN);
+    textDraw(ctx, `${car.nombre} (${car.gen})`, 441, 100, YELLOW, 2, DK, "c");
+    if (this.cm.autos_front[carIdx] == null) {
+      const [, palK] = COLORES_AGENCIA[this.colorAgenciaIdx[carIdx]];
+      this.cm.autos_front[carIdx] = hacerAutoDetallado(car, "frontal", palK);
+    }
+    const sprF = this.cm.autos_front[carIdx], sprR = this.cm.autos[carIdx];
+    this.touchZonas.push({ x: 270, y: 120, w: 340, h: 92, tag: "vista_btn" });
+    if (this.vistaCatalogo === "ambas") {
+      ctx.drawImage(sprF, 354 - sprF.width/2, 124);
+      ctx.drawImage(sprR, 524 - sprR.width/2, 124);
+    } else if (this.vistaCatalogo === "frontal") {
+      ctx.drawImage(sprF, 441 - sprF.width/2, 124);
+    } else {
+      ctx.drawImage(sprR, 441 - sprR.width/2, 124);
+    }
+
+    // 12 Colores de agencia
+    const cAg = COLORES_AGENCIA[this.colorAgenciaIdx[carIdx]];
+    textDraw(ctx, "COLOR: " + (cAg[0] === "ORIGINAL" ? car.color_txt : cAg[0]), 270, 224, CYAN, 2, DK);
+    for (let ci = 0; ci < COLORES_AGENCIA.length; ci++) {
+      const [, pk] = COLORES_AGENCIA[ci];
+      const swCol = pk ? PAL[pk][0] : car.colores[0];
+      const cx = 270 + ci * 28, cy = 244;
+      this.touchZonas.push({ x: cx, y: cy, w: 24, h: 24, tag: "col_" + ci });
+      ctx.fillStyle = rgb(swCol); ctx.fillRect(cx, cy, 22, 22);
+      ctx.strokeStyle = ci === this.colorAgenciaIdx[carIdx] ? rgb(YELLOW) : "#ffffff";
+      ctx.lineWidth = ci === this.colorAgenciaIdx[carIdx] ? 3 : 1;
+      ctx.strokeRect(cx, cy, 22, 22);
+    }
+
+    this.touchZonas.push({ x: 460, y: 306, w: 166, h: 38, tag: "elegir" });
+    panel(ctx, 460, 306, 626, 344, 8, [30,115,65], GREEN);
+    textDraw(ctx, "ELEGIR AUTO", 543, 319, WHITE, 2, DK, "c");
+  }
+
+  pasoCarrera(dt, ent) {
+    const c = this.carrera;
+    const tap = this._consumirTap();
+    if (tap) {
+      if (tap.tag === "p_cont") c.estado = "correr";
+      else if (tap.tag === "p_salir") { this.estado = "seleccion"; return; }
+    }
+    c.actualizar(dt, ent);
+    if (this.estado !== "carrera") return;
+    this.touchZonas = [];
+    c.draw(this.ctx, this.touchZonas);
+  }
+
+  pasoResultados(dt, ent) {
+    this.mus.tocar("menu", 1.0);
+    const c = this.carrera;
+    const tap = this._consumirTap();
+    if (tap) {
+      if (tap.tag === "res_menu") { this.estado = "seleccion"; return; }
+      if (tap.tag === "res_rep") { this.iniciarCarrera(); return; }
+      if (tap.tag === "res_sig") { this.copaRonda++; this.iniciarCarrera(); return; }
+    }
+    if (ent.p("ok")) { this.estado = "seleccion"; return; }
+
+    const ctx = this.ctx;
+    ctx.fillStyle = "rgb(14,10,36)"; ctx.fillRect(0, 0, W, H);
+    this.touchZonas = [];
+    textDraw(ctx, c.lugar === 1 ? "VICTORIA!" : "META!", W/2, 26, GOLD, 5, DK, "c");
+    panel(ctx, 120, 96, 520, 260, 12, NAVY, CYAN);
+    textDraw(ctx, "POSICION: " + (c.modo === "contrarreloj" ? "SOLO" : ordinal(c.lugar)), W/2, 124, WHITE, 3, DK, "c");
+    textDraw(ctx, "TIEMPO:   " + fmtT(c.t), W/2, 166, YELLOW, 2, DK, "c");
+    textDraw(ctx, "MEJOR V:  " + fmtT(c.mejor), W/2, 192, CYAN, 2, DK, "c");
+    textDraw(ctx, "PUNTOS:   " + c.puntos, W/2, 218, GREEN, 2, DK, "c");
+
+    const haySig = (this.modo === "campeonato" && this.copaRonda + 1 < COPAS[this.copaIdx].mapas.length);
+    if (haySig) {
+      this.touchZonas.push({ x: 200, y: 292, w: 240, h: 42, tag: "res_sig" });
+      panel(ctx, 200, 292, 440, 334, 8, [30,115,65], GREEN);
+      textDraw(ctx, "SIGUIENTE PISTA", W/2, 307, WHITE, 2, DK, "c");
+    } else {
+      this.touchZonas.push({ x: 140, y: 292, w: 160, h: 42, tag: "res_menu" });
+      panel(ctx, 140, 292, 300, 334, 8, NAVY, CYAN);
+      textDraw(ctx, "MENU", 220, 307, WHITE, 2, DK, "c");
+      this.touchZonas.push({ x: 340, y: 292, w: 160, h: 42, tag: "res_rep" });
+      panel(ctx, 340, 292, 500, 334, 8, NAVY, YELLOW);
+      textDraw(ctx, "REPETIR", 420, 307, YELLOW, 2, DK, "c");
+    }
+  }
+
+  frame(now) {
+    if (!this._lastT) this._lastT = now;
+    const dt = Math.min(0.05, (now - this._lastT) / 1000.0);
+    this._lastT = now;
+    this.t += dt;
+    const ent = this._actualizarEntrada();
+    if (ent.p("mute")) this.mus.alternarMute();
+
+    if (this.estado === "carrera" && this.carrera && this.carrera.estado === "correr") {
+      this.mus.actualizarMotor(true, this.carrera.jug.vel / MAX_SPEED, this.carrera.jug.nitroOn);
+    } else {
+      this.mus.actualizarMotor(false, 0, false);
+    }
+    if (this.estado === "titulo") this.pasoTitulo(dt, ent);
+    else if (this.estado === "nombre") this.pasoNombre(dt, ent);
+    else if (this.estado === "seleccion") this.pasoSeleccion(dt, ent);
+    else if (this.estado === "mapas") this.pasoMapas(dt, ent);
+    else if (this.estado === "catalogo") this.pasoCatalogo(dt, ent);
+    else if (this.estado === "carrera") this.pasoCarrera(dt, ent);
+    else if (this.estado === "resultados") this.pasoResultados(dt, ent);
+
+    // CRT scanlines sutiles estilo arcade 90s
+    const fctx = this.ctx;
+    fctx.fillStyle = "rgba(0,0,0,0.11)";
+    for (let sy = 0; sy < H; sy += 2) fctx.fillRect(0, sy, W, 1);
+
+    this.tapsCola.length = 0;
+    requestAnimationFrame((t) => this.frame(t));
+  }
+}
+
+const juego = new Juego(document.getElementById("game"));
+requestAnimationFrame((t) => juego.frame(t));
+};
+</script>
+</body>
+</html>
